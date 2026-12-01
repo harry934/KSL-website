@@ -102,7 +102,16 @@ export function MandatoryTotpSetup() {
           Or enter this key manually: <span className="font-mono text-[#0b1f3a]">{manualKey}</span>
         </p>
       ) : null}
-      <PasscodeInput value={code} onChange={setCode} disabled={busy} />
+      <PasscodeInput
+        value={code}
+        onChange={setCode}
+        disabled={busy}
+        autoFocus
+        onComplete={() => {
+          if (!busy) void confirm();
+        }}
+        completeResetKey={error}
+      />
       {error && <Notice kind="error">{error}</Notice>}
       <Button type="button" className="w-full" disabled={busy || code.length !== 6} onClick={confirm}>
         {busy ? "Checking…" : "Turn on authenticator"}

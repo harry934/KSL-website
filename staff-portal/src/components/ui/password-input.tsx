@@ -132,6 +132,55 @@ function digitsOnly(value: string) {
   return value.replace(/\D/g, "").slice(0, 6);
 }
 
+function PasscodeDigitCells({
+  code,
+  focused,
+  popping,
+  accepted,
+  activeIndex,
+}: {
+  code: string;
+  focused: boolean;
+  popping: number;
+  accepted?: boolean;
+  activeIndex: number;
+}) {
+  const digits = digitsOnly(code).split("");
+  while (digits.length < 6) digits.push("");
+
+  function cell(index: number) {
+    const waiting = focused && activeIndex >= 0 && activeIndex === index;
+    return (
+      <span
+        key={index}
+        className={cn(
+          "passcode-cell passcode-input-cell",
+          accepted && "is-accepted",
+          waiting && "is-waiting",
+          popping === index && "is-pop"
+        )}
+        aria-hidden
+      >
+        {digits[index]}
+      </span>
+    );
+  }
+
+  return (
+    <>
+      <div className="passcode-cluster">
+        <div className="passcode-group">{[0, 1, 2].map(cell)}</div>
+      </div>
+      <span className="passcode-dash" aria-hidden>
+        -
+      </span>
+      <div className="passcode-cluster">
+        <div className="passcode-group">{[3, 4, 5].map(cell)}</div>
+      </div>
+    </>
+  );
+}
+
 /** Interactive 6-digit passcode entry with staggered paste / autofill animation. */
 export function PasscodeInput({
   value,
@@ -139,6 +188,9 @@ export function PasscodeInput({
   disabled,
   accepted = false,
   animateFill,
+  autoFocus = true,
+  onComplete,
+  completeResetKey,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -146,13 +198,20 @@ export function PasscodeInput({
   accepted?: boolean;
   /** When this changes to a 6-digit code, fill the boxes with a staggered animation. */
   animateFill?: string | null;
+  /** Focus the field on mount so typing can start immediately. */
+  autoFocus?: boolean;
+  /** Called once when the user enters 6 digits (typing, paste, or SMS autofill). */
+  onComplete?: (code: string) => void;
+  /** Change when a submit failed so the same code can trigger onComplete again after edits. */
+  completeResetKey?: string | null;
 }) {
-  const digits = digitsOnly(value).split("");
-  while (digits.length < 6) digits.push("");
-  const [focused, setFocused] = useState<number | null>(null);
+  const code = digitsOnly(value);
+  const captureRef = useRef<HTMLInputElement>(null);
+  const [focused, setFocused] = useState(false);
   const [popping, setPopping] = useState<number>(-1);
   const animRef = useRef<number | null>(null);
   const lastFillRef = useRef<string | null>(null);
+  const lastCompleteRef = useRef("");
 
   function clearAnim() {
     if (animRef.current != null) {
@@ -161,8 +220,13 @@ export function PasscodeInput({
     }
   }
 
-  function fillAnimated(code: string) {
-    const next = digitsOnly(code);
+  function focusCapture() {
+    if (disabled || accepted) return;
+    captureRef.current?.focus({ preventScroll: true });
+  }
+
+  function fillAnimated(nextCode: string) {
+    const next = digitsOnly(nextCode);
     if (!next) return;
     clearAnim();
     setPopping(-1);
@@ -177,7 +241,7 @@ export function PasscodeInput({
       } else {
         animRef.current = window.setTimeout(() => {
           setPopping(-1);
-          focusIndex(Math.min(next.length, 5));
+          focusCapture();
         }, 180);
       }
     };
@@ -185,6 +249,17 @@ export function PasscodeInput({
   }
 
   useEffect(() => () => clearAnim(), []);
+
+  useEffect(() => {
+    if (!autoFocus || disabled || accepted) return;
+    const frame = requestAnimationFrame(() => focusCapture());
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount / when re-enabled
+  }, [autoFocus, disabled, accepted]);
+
+  useEffect(() => {
+    lastCompleteRef.current = "";
+  }, [completeResetKey]);
 
   useEffect(() => {
     const next = digitsOnly(String(animateFill ?? ""));
@@ -195,76 +270,73 @@ export function PasscodeInput({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-run when animateFill changes
   }, [animateFill]);
 
-  function setAt(index: number, char: string) {
-    clearAnim();
-    setPopping(-1);
-    const next = digits.map((d, i) => (i === index ? char : d));
-    onChange(next.join("").replace(/\D/g, "").slice(0, 6));
+  useEffect(() => {
+    if (!onComplete || disabled || accepted || code.length !== 6) return;
+    if (lastCompleteRef.current === code) return;
+    lastCompleteRef.current = code;
+    onComplete(code);
+  }, [code, onComplete, disabled, accepted]);
+
+  if (accepted) {
+    return <PasscodeDisplay value={code} accepted />;
   }
 
-  function focusIndex(index: number) {
-    const el = document.getElementById(`passcode-digit-${index}`) as HTMLInputElement | null;
-    el?.focus();
-  }
-
-  function digitField(i: number) {
-    const waiting = focused === i && !digits[i];
-    return (
-      <input
-        key={i}
-        id={`passcode-digit-${i}`}
-        className={cn(
-          "passcode-cell passcode-input-cell",
-          accepted && "is-accepted",
-          waiting && "is-waiting",
-          popping === i && "is-pop"
-        )}
-        inputMode="numeric"
-        autoComplete={i === 0 ? "one-time-code" : "off"}
-        aria-label={`Digit ${i + 1} of 6`}
-        maxLength={1}
-        disabled={disabled}
-        value={digits[i]}
-        onFocus={() => setFocused(i)}
-        onBlur={() => setFocused((current) => (current === i ? null : current))}
-        onChange={(e) => {
-          const char = e.target.value.replace(/\D/g, "").slice(-1);
-          setAt(i, char);
-          if (char && i < 5) focusIndex(i + 1);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Backspace" && !digits[i] && i > 0) {
-            e.preventDefault();
-            setAt(i - 1, "");
-            focusIndex(i - 1);
-          }
-          if (e.key === "ArrowLeft" && i > 0) focusIndex(i - 1);
-          if (e.key === "ArrowRight" && i < 5) focusIndex(i + 1);
-        }}
-        onPaste={(e) => {
-          e.preventDefault();
-          const pasted = digitsOnly(e.clipboardData.getData("text"));
-          if (!pasted) return;
-          fillAnimated(pasted);
-        }}
-      />
-    );
-  }
+  const activeIndex = code.length < 6 ? code.length : -1;
 
   return (
     <div className="passcode-display">
-      <div className="passcode-groups" role="group" aria-label="One-time passcode">
-        <div className="passcode-cluster">
-          <div className="passcode-group">{[0, 1, 2].map(digitField)}</div>
-        </div>
-        <span className="passcode-dash" aria-hidden>
-          -
-        </span>
-        <div className="passcode-cluster">
-          <div className="passcode-group">{[3, 4, 5].map(digitField)}</div>
+      <div
+        className="passcode-capture-wrap"
+        role="group"
+        aria-label="One-time passcode"
+        onPointerDown={(e) => {
+          if (disabled) return;
+          const target = e.target as HTMLElement;
+          if (target.closest("input, button, a, textarea, select, label")) return;
+          e.preventDefault();
+          focusCapture();
+        }}
+      >
+        <input
+          ref={captureRef}
+          className="passcode-capture"
+          value={code}
+          disabled={disabled}
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete="one-time-code"
+          enterKeyHint="done"
+          maxLength={6}
+          aria-label="6-digit authenticator code"
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onChange={(e) => {
+            clearAnim();
+            const next = digitsOnly(e.target.value);
+            const grew = next.length > code.length;
+            onChange(next);
+            if (grew && next.length > 0) {
+              setPopping(next.length - 1);
+              window.setTimeout(() => setPopping(-1), 280);
+            }
+          }}
+          onPaste={(e) => {
+            e.preventDefault();
+            const pasted = digitsOnly(e.clipboardData.getData("text"));
+            if (!pasted) return;
+            fillAnimated(pasted);
+          }}
+        />
+        <div className="passcode-groups passcode-groups-visual">
+          <PasscodeDigitCells
+            code={code}
+            focused={focused}
+            popping={popping}
+            accepted={accepted}
+            activeIndex={activeIndex}
+          />
         </div>
       </div>
-      {accepted ? <p className="passcode-accepted">Code accepted.</p> : null}
     </div>
   );
 }

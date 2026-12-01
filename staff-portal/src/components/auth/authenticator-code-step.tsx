@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasscodeInput } from "@/components/ui/password-input";
@@ -25,6 +25,14 @@ export function AuthenticatorCodeStep({
   const [recoveryCode, setRecoveryCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
 
+  const submitCode = useCallback(
+    (nextCode: string) => {
+      if (busy || useRecovery || nextCode.length !== 6) return;
+      void onSubmit({ code: nextCode, recoveryCode, useRecovery: false });
+    },
+    [busy, onSubmit, recoveryCode, useRecovery]
+  );
+
   return (
     <div className="space-y-4">
       <p className="text-[13.5px] text-[#5b6775]">{intro}</p>
@@ -32,7 +40,14 @@ export function AuthenticatorCodeStep({
         <div className="text-center">
           <p className={fieldLabel}>Authenticator code</p>
           <div className="mt-3">
-            <PasscodeInput value={code} onChange={setCode} disabled={busy} />
+            <PasscodeInput
+              value={code}
+              onChange={setCode}
+              disabled={busy}
+              autoFocus
+              onComplete={submitCode}
+              completeResetKey={error}
+            />
           </div>
         </div>
       ) : (
