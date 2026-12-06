@@ -1,10 +1,14 @@
 import { createDatabaseClient } from "@/lib/db-client";
 import { HOME_HERO_SLOT, isImagePath, parseHeroBundle, safeImageUrl } from "@/lib/site-images";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { signPayload } from "@/lib/stored-file";
-import { PUBLIC_CMS_CACHE } from "@/lib/public-cache";
+import { etagFromRevision } from "@/lib/public-revision";
+import { publicJsonResponse } from "@/lib/public-json-response";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const etag = await etagFromRevision(
+    `SELECT COUNT(*)::text AS c, COALESCE(MAX(updated_at)::text, '') AS m FROM site_image_overrides`,
+  );
   const { data, error } = await createDatabaseClient()
     .from("site_image_overrides")
     .select("slot_id, public_url, media")
@@ -49,8 +53,5 @@ export async function GET() {
     if (row.slot_id && url && isImagePath(url)) images[row.slot_id] = url;
   }
 
-  return NextResponse.json(
-    await signPayload({ images, hero, heroMode }),
-    { headers: { "Cache-Control": PUBLIC_CMS_CACHE } }
-  );
+  return publicJsonResponse(req, await signPayload({ images, hero, heroMode }), etag);
 }

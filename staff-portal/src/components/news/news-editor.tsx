@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { ListSkeleton } from "@/components/ui/list-skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -127,21 +128,19 @@ export function NewsEditor() {
       danger: true,
     });
     if (!ok) return;
+    const previous = items;
+    setItems((current) => current.filter((row) => row.id !== id));
     try {
       await sendJson(`/api/news?id=${encodeURIComponent(id)}`, "DELETE");
       toast("Moved to the recycle bin.");
-      load();
     } catch (err) {
+      setItems(previous);
       toast((err as Error).message, "error");
     }
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-2 text-[14px] text-[#5b6775]">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading news…
-      </div>
-    );
+    return <ListSkeleton rows={7} />;
   }
 
   if (editing) {

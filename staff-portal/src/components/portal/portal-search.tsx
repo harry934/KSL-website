@@ -23,18 +23,26 @@ export function PortalSearch({ className }: { className?: string }) {
       setResults([]);
       return;
     }
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const res = await fetch(appPath(`/api/search?q=${encodeURIComponent(text)}`), { cache: "no-store" });
+        const res = await fetch(appPath(`/api/search?q=${encodeURIComponent(text)}`), {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!res.ok) return;
         const data = await res.json();
         setResults(data.results ?? []);
         setOpen(true);
-      } catch {
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
         setResults([]);
       }
-    }, 250);
-    return () => window.clearTimeout(timer);
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [query]);
 
   useEffect(() => {

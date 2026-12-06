@@ -190,19 +190,30 @@
         if (window.KSL_LIVE) window.KSL_LIVE.show(page);
     }
 
-    (window.KSL_CONTENT ? window.KSL_CONTENT.fetchJson("/api/public/news", "data/news.json") : fetch("data/news.json").then(function (res) { return res.json(); }))
-        .then(function (data) {
-            if (!data) {
+    var listPromise = window.KSL_CONTENT
+        ? window.KSL_CONTENT.fetchJson("/api/public/news", "data/news.json")
+        : fetch("data/news.json").then(function (res) { return res.json(); });
+    var detailPromise = window.KSL_CONTENT
+        ? window.KSL_CONTENT.fetchJson("/api/public/news?slug=" + encodeURIComponent(slug), null)
+        : Promise.resolve(null);
+
+    Promise.all([listPromise, detailPromise])
+        .then(function (results) {
+            var listData = results[0];
+            var detailData = results[1];
+            var items = listData && listData.items ? listData.items : [];
+            var item =
+                (detailData && detailData.items && detailData.items[0]) ||
+                items.filter(function (i) { return i.slug === slug; })[0];
+            if (!item) {
                 renderNotFound();
                 return;
             }
-            var items = data.items || [];
-            var item = items.filter(function (i) { return i.slug === slug; })[0];
-            if (item) {
-                render(item, items);
-            } else {
+            if (!item.body && document.documentElement.getAttribute("data-ksl-content-api")) {
                 renderNotFound();
+                return;
             }
+            render(item, items);
         })
         .catch(renderNotFound);
 

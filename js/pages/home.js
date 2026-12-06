@@ -4,6 +4,7 @@
 
     var eventsMount = document.getElementById("ksl-home-events");
     if (eventsMount && window.KSL_CONTENT) {
+        eventsMount.classList.add("ksl-skeleton-shimmer");
         var today;
         try {
             today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date());
@@ -45,6 +46,7 @@
     if (!mount) {
         return;
     }
+    mount.classList.add("ksl-skeleton-shimmer");
 
     var arrow = '<svg class="ksl-feed-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
     var items = [];
@@ -86,7 +88,7 @@
         );
     }
 
-    (window.KSL_CONTENT ? window.KSL_CONTENT.fetchJson("/api/public/news", "data/news.json") : fetch("data/news.json").then(function (res) { return res.json(); }))
+    (window.KSL_CONTENT ? window.KSL_CONTENT.fetchJson("/api/public/news?limit=12", "data/news.json") : fetch("data/news.json").then(function (res) { return res.json(); }))
         .then(function (data) {
             if (!data) {
                 if (window.KSL_LIVE) window.KSL_LIVE.show(mount);

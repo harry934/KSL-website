@@ -16,6 +16,7 @@ export type NewsRow = {
   published_at: string | null;
   go_live_on: string | null;
   image_alt: string | null;
+  updated_at?: string | null;
   deleted_at?: string | null;
 };
 
@@ -33,6 +34,11 @@ export function toPublicNewsItem(row: NewsRow) {
   };
   if (row.body_html) item.body = sanitizeRichHtml(row.body_html);
   return item;
+}
+
+/** List cards and home feeds — omit heavy body HTML. */
+export function toPublicNewsListItem(row: NewsRow) {
+  return toPublicNewsItem({ ...row, body_html: null });
 }
 
 export function slugify(title: string) {

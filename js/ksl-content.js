@@ -18,7 +18,7 @@
         // When a portal base is set, never silently fall back to stale data/*.json —
         // that hid admin create/edit/delete from the public site.
         if (base) {
-            return fetch(base + apiPath, { cache: "no-store" }).then(function (res) {
+            return fetch(base + apiPath, { credentials: "same-origin" }).then(function (res) {
                 if (!res.ok) {
                     throw new Error("fetch failed");
                 }

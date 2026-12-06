@@ -5,11 +5,16 @@ import {
   whatWeDoCardFromRow,
   type WhatWeDoItemRow,
 } from "@/lib/site-settings";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { signPayload } from "@/lib/stored-file";
-import { PUBLIC_CMS_CACHE } from "@/lib/public-cache";
+import { etagFromRevision } from "@/lib/public-revision";
+import { publicJsonResponse } from "@/lib/public-json-response";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const etag = await etagFromRevision(
+    `SELECT COUNT(*)::text AS c, COALESCE(MAX(updated_at)::text, '') AS m
+     FROM site_settings WHERE status = 'published'`,
+  );
   const admin = createDatabaseClient();
   const { data, error } = await admin.from("site_settings").select("key, value").eq("status", "published");
   if (error) return NextResponse.json({ error: "Unavailable" }, { status: 500 });
@@ -31,7 +36,5 @@ export async function GET() {
     settings.what_we_do.cards = structuredClone(DEFAULT_WHAT_WE_DO_CARDS);
   }
 
-  return NextResponse.json(await signPayload(settings), {
-    headers: { "Cache-Control": PUBLIC_CMS_CACHE },
-  });
+  return publicJsonResponse(req, await signPayload(settings), etag);
 }

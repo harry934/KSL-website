@@ -3,9 +3,14 @@
     "use strict";
 
     var style = document.createElement("style");
-    // Hide CMS text until live data arrives. Photos stay visible (shipped defaults) —
-    // site-images.js swaps overrides without blanking the page on refresh.
-    style.textContent = "[data-ksl-await]:not(.is-live){visibility:hidden}";
+    // Skeleton shimmer for dynamic regions; keep layout stable (no full-page blank).
+    style.textContent =
+        "[data-ksl-await='settings']:not(.is-live){color:transparent!important}" +
+        "[data-ksl-await='page']:not(.is-live){min-height:8rem}" +
+        "[data-ksl-await='page']:not(.is-live).ksl-skeleton-shimmer," +
+        "[data-ksl-await='page']:not(.is-live) .ksl-skeleton-shimmer{" +
+        "background:linear-gradient(90deg,#e8edf2 25%,#f4f7fa 37%,#e8edf2 63%);background-size:400% 100%;animation:kslSkel 1.2s ease infinite;border-radius:10px;min-height:10rem}" +
+        "@keyframes kslSkel{0%{background-position:100% 50%}100%{background-position:0 50%}}";
     document.head.appendChild(style);
 
     function list(target) {
@@ -45,7 +50,7 @@
         "/api/public/careers": "data/careers.json"
     };
     var byPage = {
-        home: ["/api/public/news", "/api/public/events"],
+        home: ["/api/public/news?limit=12", "/api/public/events"],
         about: ["/api/public/organization"],
         organization: ["/api/public/organization", "/api/public/downloads"],
         board: ["/api/public/organization"],
@@ -72,14 +77,18 @@
         }).catch(function () { return null; });
     }
 
+    function fileFallback(path) {
+        return files[path.split("?")[0]];
+    }
+
     paths.forEach(function (path) {
-        if (seen[path] || !files[path]) return;
+        if (seen[path] || !fileFallback(path)) return;
         seen[path] = true;
-        var fallback = files[path];
+        var fallback = fileFallback(path);
         // With a portal base configured, do not fall back to stale data/*.json —
         // admin edits must win over committed snapshots.
         window.KSL_PREFETCH[path] = base
-            ? fetch(base + path, { cache: "no-store" }).then(function (res) {
+            ? fetch(base + path, { credentials: "same-origin" }).then(function (res) {
                 if (!res.ok) throw new Error("live");
                 return res.json();
             }).catch(function () { return null; })

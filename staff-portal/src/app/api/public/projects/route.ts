@@ -2,10 +2,20 @@ import { createDatabaseClient } from "@/lib/db-client";
 import { toPublicProjects, type ProjectRow } from "@/lib/projects";
 import { signPayload } from "@/lib/stored-file";
 import { kept } from "@/lib/recycle";
-import { NextResponse } from "next/server";
-import { PUBLIC_CMS_CACHE } from "@/lib/public-cache";
+import { NextRequest, NextResponse } from "next/server";
+import { etagFromRevision } from "@/lib/public-revision";
+import { publicJsonResponse } from "@/lib/public-json-response";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const etag = await etagFromRevision(
+    `SELECT
+       (SELECT COUNT(*) FROM projects WHERE status = 'published' AND deleted_at IS NULL)::text AS c,
+       GREATEST(
+         COALESCE((SELECT MAX(updated_at) FROM projects WHERE status = 'published' AND deleted_at IS NULL), '-infinity'::timestamptz),
+         COALESCE((SELECT MAX(updated_at) FROM projects_settings WHERE id = 'default'), '-infinity'::timestamptz)
+       )::text AS m`,
+  );
+
   const admin = createDatabaseClient();
   const [itemsRes, settingsRes] = await Promise.all([
     admin.from("projects").select("*").eq("status", "published").order("sort_order", { ascending: true }),
@@ -23,7 +33,5 @@ export async function GET() {
     ...toPublicProjects(kept((itemsRes.data ?? []) as Array<ProjectRow & { deleted_at?: string | null }>), settings),
     groupOrder: Array.isArray(settings?.group_order) ? settings.group_order : [],
   });
-  return NextResponse.json(payload, {
-    headers: { "Cache-Control": PUBLIC_CMS_CACHE },
-  });
+  return publicJsonResponse(req, payload, etag);
 }

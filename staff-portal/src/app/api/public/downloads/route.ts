@@ -2,10 +2,19 @@ import { createDatabaseClient } from "@/lib/db-client";
 import { downloadSource, toPublicDownloadsPayload, type DownloadItemRow } from "@/lib/downloads";
 import { openStoredUrl } from "@/lib/stored-file";
 import { nairobiToday } from "@/lib/dates";
-import { NextResponse } from "next/server";
-import { PUBLIC_CMS_CACHE } from "@/lib/public-cache";
+import { NextRequest, NextResponse } from "next/server";
+import { etagFromRevision } from "@/lib/public-revision";
+import { publicJsonResponse } from "@/lib/public-json-response";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const etag = await etagFromRevision(
+    `SELECT
+       (SELECT COUNT(*) FROM download_items WHERE status = 'published' AND deleted_at IS NULL)::text AS c,
+       GREATEST(
+         COALESCE((SELECT MAX(updated_at) FROM download_items WHERE status = 'published' AND deleted_at IS NULL), '-infinity'::timestamptz),
+         COALESCE((SELECT MAX(updated_at) FROM downloads_settings WHERE id = 'default'), '-infinity'::timestamptz)
+       )::text AS m`,
+  );
   const admin = createDatabaseClient();
   const settingsRes = await admin.from("downloads_settings").select("base_url").eq("id", "default").maybeSingle();
   let itemsRes = await admin.from("download_items").select("*").eq("status", "published").is("deleted_at", null).order("sort_order", { ascending: true });
@@ -30,7 +39,5 @@ export async function GET() {
     }
   }));
 
-  return NextResponse.json(payload, {
-    headers: { "Cache-Control": PUBLIC_CMS_CACHE },
-  });
+  return publicJsonResponse(req, payload, etag);
 }

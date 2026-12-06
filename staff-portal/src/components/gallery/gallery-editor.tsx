@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ListSkeleton } from "@/components/ui/list-skeleton";
 import { GripVertical, Loader2, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -411,11 +412,7 @@ export function GalleryEditor() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-2 text-[14px] text-[#5b6775]">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading the gallery…
-      </div>
-    );
+    return <ListSkeleton rows={6} />;
   }
 
   const openPhoto = photos.find((p) => p.id === openId) ?? null;

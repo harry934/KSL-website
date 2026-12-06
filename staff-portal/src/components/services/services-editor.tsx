@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ListSkeleton } from "@/components/ui/list-skeleton";
 import { GripVertical, Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -241,11 +242,7 @@ export function ServicesEditor() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-2 text-[14px] text-[#5b6775]">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading services…
-      </div>
-    );
+    return <ListSkeleton rows={6} />;
   }
 
   if (editing) {

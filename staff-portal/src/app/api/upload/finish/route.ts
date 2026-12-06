@@ -9,6 +9,7 @@ import {
 } from "@/lib/chunked-upload";
 import { matchesDeclaredType, mp4IsHevc } from "@/lib/file-bytes";
 import { privateRef } from "@/lib/stored-file";
+import { scheduleImagePreviewFromPath } from "@/lib/image-variants";
 import { registerUploadedImage } from "@/lib/gallery-register";
 import { signedStoredFileUrl, storedFileUrl } from "@/lib/storage";
 import type { ModuleKey } from "@/lib/modules";
@@ -72,6 +73,7 @@ export async function POST(req: NextRequest) {
     if (image && meta.bucket === "media-public") {
       const galleryErr = await registerUploadedImage(session.userId, meta.path);
       if (galleryErr) console.error("Could not add upload to gallery index", galleryErr);
+      scheduleImagePreviewFromPath(meta.bucket, meta.path);
     }
     return NextResponse.json({ ok: true, storage_path: meta.path, public_url: url, preview_url: url });
   } catch (err) {

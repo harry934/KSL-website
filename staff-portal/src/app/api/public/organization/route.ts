@@ -2,9 +2,23 @@ import { createDatabaseClient } from "@/lib/db-client";
 import { toPublicOrganization, type BoardMemberRow, type LeadershipRow, type MilestoneRow } from "@/lib/organization";
 import { kept } from "@/lib/recycle";
 import { signPayload } from "@/lib/stored-file";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { etagFromRevision } from "@/lib/public-revision";
+import { publicJsonResponse } from "@/lib/public-json-response";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const etag = await etagFromRevision(
+    `SELECT
+       (SELECT COUNT(*) FROM organization_leadership WHERE status = 'published' AND deleted_at IS NULL)::text
+       || '-' || (SELECT COUNT(*) FROM organization_board_members WHERE status = 'published' AND deleted_at IS NULL)::text
+       || '-' || (SELECT COUNT(*) FROM organization_milestones WHERE status = 'published' AND deleted_at IS NULL)::text AS c,
+       GREATEST(
+         COALESCE((SELECT MAX(updated_at) FROM organization_leadership WHERE status = 'published' AND deleted_at IS NULL), '-infinity'::timestamptz),
+         COALESCE((SELECT MAX(updated_at) FROM organization_board_members WHERE status = 'published' AND deleted_at IS NULL), '-infinity'::timestamptz),
+         COALESCE((SELECT MAX(updated_at) FROM organization_milestones WHERE status = 'published' AND deleted_at IS NULL), '-infinity'::timestamptz),
+         COALESCE((SELECT MAX(updated_at) FROM organization_settings WHERE id = 'default'), '-infinity'::timestamptz)
+       )::text AS m`,
+  );
   const admin = createDatabaseClient();
   const [settingsRes, leadershipRes, boardRes, milestoneRes] = await Promise.all([
     admin.from("organization_settings").select("chart_download_id, intro_kicker, intro_title, intro_body, chart, board_sections, board_groups, milestones_title, milestones_lead").eq("id", "default").maybeSingle(),
@@ -25,7 +39,5 @@ export async function GET() {
     kept((milestoneRes.data ?? []) as Array<MilestoneRow & { deleted_at?: string | null }>)
   );
 
-  return NextResponse.json(await signPayload(payload), {
-    headers: { "Cache-Control": "no-store" },
-  });
+  return publicJsonResponse(req, await signPayload(payload), etag);
 }

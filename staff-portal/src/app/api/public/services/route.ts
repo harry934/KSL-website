@@ -2,10 +2,19 @@ import { createDatabaseClient } from "@/lib/db-client";
 import { toPublicServicesPayload, type ServiceRow, type ServicesSettings } from "@/lib/services";
 import { openStoredUrl, signPayload } from "@/lib/stored-file";
 import { kept } from "@/lib/recycle";
-import { NextResponse } from "next/server";
-import { PUBLIC_CMS_CACHE } from "@/lib/public-cache";
+import { NextRequest, NextResponse } from "next/server";
+import { etagFromRevision } from "@/lib/public-revision";
+import { publicJsonResponse } from "@/lib/public-json-response";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const etag = await etagFromRevision(
+    `SELECT
+       (SELECT COUNT(*) FROM service_items WHERE status = 'published' AND deleted_at IS NULL)::text AS c,
+       GREATEST(
+         COALESCE((SELECT MAX(updated_at) FROM service_items WHERE status = 'published' AND deleted_at IS NULL), '-infinity'::timestamptz),
+         COALESCE((SELECT MAX(updated_at) FROM services_settings WHERE id = 'default'), '-infinity'::timestamptz)
+       )::text AS m`,
+  );
   const admin = createDatabaseClient();
   const [settingsRes, itemsRes] = await Promise.all([
     admin.from("services_settings").select("*").eq("id", "default").maybeSingle(),
@@ -34,7 +43,5 @@ export async function GET() {
     if (entry && href) entry.href = href;
   }
 
-  return NextResponse.json(safePayload, {
-    headers: { "Cache-Control": PUBLIC_CMS_CACHE },
-  });
+  return publicJsonResponse(req, safePayload, etag);
 }

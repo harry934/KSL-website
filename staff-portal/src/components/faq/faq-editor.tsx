@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ListSkeleton } from "@/components/ui/list-skeleton";
 import { GripVertical, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -225,11 +226,7 @@ export function FaqEditor() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-2 text-[14px] text-[#5b6775]">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading questions…
-      </div>
-    );
+    return <ListSkeleton rows={6} />;
   }
 
   if (editing?.kind === "group") {

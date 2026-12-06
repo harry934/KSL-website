@@ -1,11 +1,21 @@
 import { createDatabaseClient } from "@/lib/db-client";
 import { kept } from "@/lib/recycle";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { signPayload } from "@/lib/stored-file";
-import { PUBLIC_CMS_CACHE } from "@/lib/public-cache";
+import { etagFromRevision } from "@/lib/public-revision";
+import { publicJsonResponse } from "@/lib/public-json-response";
 
 /** Public read-only FAQ feed (same shape as data/faq.json groups). */
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const etag = await etagFromRevision(
+    `SELECT
+       (SELECT COUNT(*) FROM faq_groups WHERE status = 'published' AND deleted_at IS NULL)::text
+       || '-' || (SELECT COUNT(*) FROM faq_items WHERE status = 'published' AND deleted_at IS NULL)::text AS c,
+       GREATEST(
+         COALESCE((SELECT MAX(updated_at) FROM faq_groups WHERE status = 'published' AND deleted_at IS NULL), '-infinity'::timestamptz),
+         COALESCE((SELECT MAX(updated_at) FROM faq_items WHERE status = 'published' AND deleted_at IS NULL), '-infinity'::timestamptz)
+       )::text AS m`,
+  );
   const admin = createDatabaseClient();
   const { data: groups } = await admin
     .from("faq_groups")
@@ -36,9 +46,5 @@ export async function GET() {
     })),
   };
 
-  return NextResponse.json(await signPayload(payload), {
-    headers: {
-      "Cache-Control": PUBLIC_CMS_CACHE,
-    },
-  });
+  return publicJsonResponse(req, await signPayload(payload), etag);
 }

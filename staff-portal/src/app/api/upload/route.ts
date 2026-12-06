@@ -1,6 +1,7 @@
 import { requireStaff } from "@/lib/api-auth";
 import { matchesDeclaredType, mp4IsHevc } from "@/lib/file-bytes";
 import { privateRef } from "@/lib/stored-file";
+import { scheduleImagePreview } from "@/lib/image-variants";
 import { registerUploadedImage } from "@/lib/gallery-register";
 import { saveStoredFile, signedStoredFileUrl, storedFileUrl } from "@/lib/storage";
 import type { ModuleKey } from "@/lib/modules";
@@ -165,6 +166,7 @@ export async function POST(req: NextRequest) {
         : file.type || "application/octet-stream";
   try {
     await saveStoredFile(bucket, path, buffer, contentType);
+    if (image) scheduleImagePreview(bucket, path, buffer);
   } catch (uploadError) {
     console.error("Could not save uploaded file", uploadError);
     return NextResponse.json({ error: "The upload did not work. Please try again." }, { status: 500 });

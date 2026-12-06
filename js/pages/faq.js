@@ -80,8 +80,13 @@
             var groups = data.groups || [];
             render(groups, "");
             if (search) {
+                var faqTimer;
                 search.addEventListener("input", function () {
-                    render(groups, search.value.trim());
+                    var value = search.value.trim();
+                    window.clearTimeout(faqTimer);
+                    faqTimer = window.setTimeout(function () {
+                        render(groups, value);
+                    }, 280);
                 });
             }
             root.addEventListener("click", function (event) {

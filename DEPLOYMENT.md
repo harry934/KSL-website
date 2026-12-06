@@ -464,6 +464,14 @@ sudo nginx -t
 sudo systemctl reload nginx
 ```
 
+The IP staging template enables **gzip** for CSS/JS/JSON/SVG/fonts and long-lived caching for static files when the URL includes a `?v=` cache-bust query (see `js/scripts.js` `ASSET_V`). HTML is served with `Cache-Control: no-cache`. After changing `deploy/vps/nginx/kenyashipyards-ip.conf`, always run `sudo nginx -t` before reload.
+
+```sh
+# Example only — same reload as above:
+sudo cp /opt/ksl-website/deploy/vps/nginx/kenyashipyards-ip.conf /etc/nginx/sites-available/kenyashipyards
+sudo nginx -t && sudo systemctl reload nginx
+```
+
 **Purpose:** Reverse-proxy portal under `/kwela`; serve static site.  
 **Precaution:** Review enabled sites so you do not steal another app’s `default_server`. Private buckets (`downloads`, `avatars`) must **not** be aliased publicly. Rebuild the portal after any `NEXT_PUBLIC_BASE_PATH` / portal URL change.
 

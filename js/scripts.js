@@ -2,7 +2,7 @@
 (function () {
     "use strict";
 
-    var ASSET_V = "20261124-fast";
+    var ASSET_V = "20261206-perf";
 
     var BUNDLES = {
         wow: [
@@ -58,6 +58,10 @@
         }, Promise.resolve());
     }
 
+    function loadParallel(list) {
+        return Promise.all(list.map(function (src) { return loadScript(src); }));
+    }
+
     function preloadPages() {
         if (HTMLScriptElement.supports && HTMLScriptElement.supports("speculationrules")) {
             var rules = document.createElement("script");
@@ -99,31 +103,32 @@
     ];
 
     function buildQueue(names) {
-        var queue = EARLY.slice();
+        var early = EARLY.slice();
         var page = document.body.getAttribute("data-ksl-page");
+        var pageScripts = [];
         if (page === "home" || page === "news" || page === "event") {
-            queue.push("js/event-countdown.js");
+            pageScripts.push("js/event-countdown.js");
         }
         if (document.getElementById("ksl-gallery-grid")) {
-            queue.push("js/gallery-live.js");
+            pageScripts.push("js/gallery-live.js");
         }
         if (page) {
-            queue.push("js/pages/" + page + ".js");
+            pageScripts.push("js/pages/" + page + ".js");
         }
+
+        var bundleScripts = [];
         names.forEach(function (name) {
-            if (name === "core") {
-                CORE.forEach(function (src) { queue.push(src); });
-                return;
-            }
+            if (name === "core") return;
             var pack = BUNDLES[name];
-            if (pack) {
-                pack.forEach(function (src) { queue.push(src); });
-            }
+            if (pack) bundleScripts = bundleScripts.concat(pack);
         });
+
+        var tail = [];
         TAIL.forEach(function (src) {
-            if (EARLY.indexOf(src) === -1) queue.push(src);
+            if (EARLY.indexOf(src) === -1) tail.push(src);
         });
-        return queue;
+
+        return { early: early, core: CORE.slice(), bundles: bundleScripts, pageScripts: pageScripts, tail: tail };
     }
 
     var names = parseBundles();
@@ -131,7 +136,16 @@
         names.unshift("core");
     }
 
-    loadSequential(buildQueue(names)).catch(function (err) {
-        console.error(err);
-    });
+    var parts = buildQueue(names);
+    loadSequential(parts.core)
+        .then(function () { return loadParallel(parts.early); })
+        .then(function () {
+            if (!parts.bundles.length) return;
+            return loadParallel(parts.bundles);
+        })
+        .then(function () { return loadSequential(parts.pageScripts); })
+        .then(function () { return loadSequential(parts.tail); })
+        .catch(function (err) {
+            console.error(err);
+        });
 })();
