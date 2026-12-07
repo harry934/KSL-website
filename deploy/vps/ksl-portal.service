@@ -24,7 +24,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/ksl-portal /opt/kenyashipyards/admin-api/staff-portal/.next/cache
+ReadWritePaths=/var/lib/ksl-portal /opt/kenyashipyards/admin-api/staff-portal/.next
 
 [Install]
 WantedBy=multi-user.target

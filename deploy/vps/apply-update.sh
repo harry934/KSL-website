@@ -67,6 +67,16 @@ if [[ -f .env.production ]]; then
   set -a; . ./.env.production; set +a
 fi
 npm run build
+PORTAL_OWNER="$(stat -c '%U:%G' .)"
+if [[ "$PORTAL_OWNER" != *:* ]]; then
+  PORTAL_OWNER="$(id -un):$(id -gn)"
+fi
+if command -v sudo >/dev/null 2>&1; then
+  sudo chown -R "$PORTAL_OWNER" .next
+  sudo chmod -R a+rX .next
+else
+  chmod -R a+rX .next
+fi
 cd ..
 
 bash deploy/vps/restart-portal.sh

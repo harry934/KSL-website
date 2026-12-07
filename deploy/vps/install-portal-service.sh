@@ -83,7 +83,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=$STORAGE_DIR /var/lib/ksl-portal $PORTAL_DIR/.next/cache
+ReadWritePaths=$STORAGE_DIR /var/lib/ksl-portal $PORTAL_DIR/.next
 
 [Install]
 WantedBy=multi-user.target

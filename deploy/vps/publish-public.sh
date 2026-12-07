@@ -8,6 +8,8 @@ set -euo pipefail
 SRC="$(cd "$(dirname "$0")/../.." && pwd)"
 DEST="${DEST:-/var/www/ksl}"
 mkdir -p "$DEST"
+# Stale /kwela trees in the public docroot make Nginx serve broken _next files instead of the portal.
+rm -rf "$DEST/kwela"
 rsync -a --delete \
   --include='*.html' \
   --include='css/***' \
