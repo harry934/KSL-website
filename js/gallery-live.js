@@ -5,6 +5,9 @@
     var galleryRoot = document.getElementById("ksl-gallery-grid");
     if (!galleryRoot || !window.KSL_CONTENT) return;
     galleryRoot.setAttribute("data-ksl-live-gallery", "1");
+    if (window.KSL_SKELETONS) {
+        window.KSL_SKELETONS.mount(galleryRoot, "gallery-grid", 8);
+    }
 
     var galleryFilter = "all";
     var galleryPhotos = [];
@@ -158,7 +161,12 @@
         renderVideos((data && data.videos) || []);
         show();
     }).catch(function () {
-        galleryRoot.innerHTML = '<section class="ksl-empty-state" role="status"><h3>Gallery is unavailable</h3><p>Check your connection, then refresh the page.</p></section>';
+        galleryRoot.innerHTML = window.KSL_SKELETONS
+            ? window.KSL_SKELETONS.error("Gallery is unavailable", "Check your connection, then refresh the page.")
+            : '<section class="ksl-empty-state" role="status"><h3>Gallery is unavailable</h3><p>Check your connection, then refresh the page.</p></section>';
+        galleryRoot.addEventListener("click", function (event) {
+            if (event.target.closest("[data-ksl-reload]")) window.location.reload();
+        }, { once: true });
         show();
     });
 })();

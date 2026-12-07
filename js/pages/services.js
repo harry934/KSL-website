@@ -231,6 +231,12 @@
         }
     });
 
+    root.querySelectorAll(".ksl-services-grid").forEach(function (grid, index) {
+        if (index === 0 && window.KSL_SKELETONS) {
+            window.KSL_SKELETONS.mount(grid, "service-cards", 3);
+        }
+    });
+
     (window.KSL_CONTENT
         ? window.KSL_CONTENT.fetchJson("/api/public/services", "data/services.json")
         : fetch("data/services.json").then(function (res) {
@@ -249,5 +255,14 @@
             upgradeReadMoreButtons(window.kslServicesCatalog);
             show();
         })
-        .catch(show);
+        .catch(function () {
+            var grid = root.querySelector(".ksl-services-grid");
+            if (grid && window.KSL_SKELETONS) {
+                grid.innerHTML = window.KSL_SKELETONS.error(
+                    "Services unavailable",
+                    "We could not load the service catalogue. Try again."
+                );
+            }
+            show();
+        });
 })();

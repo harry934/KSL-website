@@ -385,6 +385,11 @@
         return true;
     }
 
+    var boardRoot = document.getElementById("ksl-board-root");
+    if (boardRoot && window.KSL_SKELETONS) {
+        window.KSL_SKELETONS.mount(boardRoot, "staff-grid", 6);
+    }
+
     var publishTries = 0;
     function publishFromApi() {
         if (!window.KSL_CONTENT) {
@@ -398,6 +403,12 @@
             paintBoard((data && data.board) || [], (data && data.boardSections) || null, (data && data.boardGroups) || null);
             if (window.KSL_LIVE) window.KSL_LIVE.show("[data-ksl-await='page']");
         }).catch(function () {
+            if (boardRoot && window.KSL_SKELETONS) {
+                boardRoot.innerHTML = window.KSL_SKELETONS.error(
+                    "Board listing unavailable",
+                    "We could not load director profiles. Try again."
+                );
+            }
             if (window.KSL_LIVE) window.KSL_LIVE.show("[data-ksl-await='page']");
         });
     }

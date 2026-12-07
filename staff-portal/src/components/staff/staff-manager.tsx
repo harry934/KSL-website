@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Check, Copy, KeyRound, Loader2, Pencil, Trash2, UserPlus } from "lucide-react";
+import { Check, Copy, KeyRound, Pencil, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGrid, FormSection, Notice } from "@/components/ui/form-bits";
 import { useFeedback } from "@/components/ui/feedback";
 import { SearchBox, matchesSearch } from "@/components/ui/list-tools";
+import { StaffListSkeleton } from "@/components/ui/list-skeleton";
 import { UserAvatar } from "@/components/portal/user-avatar";
 import { usePortalSession } from "@/components/portal/session-context";
 import { MODULE_GROUPS, MODULE_LABELS, type ModuleKey } from "@/lib/modules";
@@ -1023,11 +1024,7 @@ export function StaffManager() {
   );
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-2 text-[14px] text-[#5b6775]">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading staff…
-      </div>
-    );
+    return <StaffListSkeleton rows={6} />;
   }
 
   const inviteContact = (

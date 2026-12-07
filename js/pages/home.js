@@ -4,7 +4,9 @@
 
     var eventsMount = document.getElementById("ksl-home-events");
     if (eventsMount && window.KSL_CONTENT) {
-        eventsMount.classList.add("ksl-skeleton-shimmer");
+        if (window.KSL_SKELETONS) {
+            window.KSL_SKELETONS.mount(eventsMount, "event-pack", 3);
+        }
         var today;
         try {
             today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date());
@@ -31,13 +33,22 @@
                 }).join("");
                 window.KSL_EVENTS.watch(eventsMount);
             } else if (upcoming.length) {
+                eventsMount.classList.remove("ksl-event-pack-grid");
                 eventsMount.innerHTML = '<section class="ksl-empty-state" role="status"><h3>Events are loading</h3><p>Refresh the page in a moment.</p></section>';
             } else {
-                eventsMount.innerHTML = '<section class="ksl-empty-state" role="status"><h3>No upcoming events</h3><p>Published events with a date from today onward will appear here.</p><div class="ksl-empty-state-actions"><a class="btn btn-outline-primary" href="news.html?tab=events">Browse events</a></div></section>';
+                eventsMount.classList.remove("ksl-event-pack-grid");
+                eventsMount.innerHTML = '<section class="ksl-empty-state" role="status"><h3>No upcoming events</h3><p>Published events with a date from today onward will appear here.</p></section>';
             }
+            if (window.KSL_SKELETONS) window.KSL_SKELETONS.clear(eventsMount);
             if (window.KSL_LIVE) window.KSL_LIVE.show(eventsMount);
         }).catch(function () {
-            eventsMount.innerHTML = '<section class="ksl-empty-state" role="status"><h3>Events unavailable</h3><p>Could not reach the events list. Try again shortly.</p></section>';
+            eventsMount.classList.remove("ksl-event-pack-grid");
+            eventsMount.innerHTML = window.KSL_SKELETONS
+                ? window.KSL_SKELETONS.error("Events unavailable", "Could not reach the events list. Try again shortly.")
+                : '<section class="ksl-empty-state" role="status"><h3>Events unavailable</h3><p>Could not reach the events list. Try again shortly.</p></section>';
+            eventsMount.addEventListener("click", function (event) {
+                if (event.target.closest("[data-ksl-reload]")) window.location.reload();
+            });
             if (window.KSL_LIVE) window.KSL_LIVE.show(eventsMount);
         });
     }
@@ -46,7 +57,9 @@
     if (!mount) {
         return;
     }
-    mount.classList.add("ksl-skeleton-shimmer");
+    if (window.KSL_SKELETONS) {
+        window.KSL_SKELETONS.mount(mount, "feed-grid", 3);
+    }
 
     var arrow = '<svg class="ksl-feed-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
     var items = [];
@@ -109,7 +122,9 @@
             if (window.KSL_LIVE) window.KSL_LIVE.show(mount);
         })
         .catch(function () {
-            mount.innerHTML = '<section class="ksl-empty-state" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m15.5 15.5 5 5"></path></svg><h3>News is unavailable</h3><p>Check your connection, then try again.</p><div class="ksl-empty-state-actions"><a class="btn btn-primary" href="news.html">Open newsroom</a></div></section>';
+            mount.innerHTML = window.KSL_SKELETONS
+                ? window.KSL_SKELETONS.empty("News is unavailable", "Check your connection, then try again.", '<a class="btn btn-primary" href="news.html">Open newsroom</a>')
+                : '<section class="ksl-empty-state" role="status"><h3>News is unavailable</h3><p>Check your connection, then try again.</p></section>';
             if (window.KSL_LIVE) window.KSL_LIVE.show(mount);
         });
 })();

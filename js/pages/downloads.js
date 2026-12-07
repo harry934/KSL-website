@@ -253,6 +253,9 @@
         if (!listRoot) {
             return;
         }
+        if (window.KSL_SKELETONS) {
+            window.KSL_SKELETONS.mount(listRoot, "document-list", 5);
+        }
         var fallback = function () {
             publish(documentsFromPage());
         };

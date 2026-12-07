@@ -114,6 +114,7 @@
     }
 
     function renderCareers(data) {
+            list.innerHTML = "";
             var vacancies = data.vacancies || [];
             if (!vacancies.length && empty) {
                 empty.hidden = false;
@@ -151,6 +152,10 @@
             if (how) {
                 how.textContent = data.applyNote;
             }
+    }
+
+    if (window.KSL_SKELETONS) {
+        window.KSL_SKELETONS.mount(list, "career-list", 3);
     }
 
     (window.KSL_CONTENT

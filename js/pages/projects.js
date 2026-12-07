@@ -202,11 +202,39 @@
                 : "");
     }
 
+    var projectsContainer = root.querySelector(".container");
+    var projectsLoadHost = document.getElementById("ksl-projects-loading");
+    if (!projectsLoadHost && projectsContainer) {
+        projectsLoadHost = document.createElement("div");
+        projectsLoadHost.id = "ksl-projects-loading";
+        projectsContainer.insertBefore(projectsLoadHost, projectsContainer.querySelector(".project-intro"));
+    }
+    if (projectsLoadHost && window.KSL_SKELETONS) {
+        window.KSL_SKELETONS.mount(projectsLoadHost, "catalog-page");
+    }
+    root.querySelectorAll(".ksl-svc-tabs, .ksl-svc-panel").forEach(function (el) {
+        el.hidden = true;
+    });
+
+    function finishProjectsLoad(removeSkeleton) {
+        if (removeSkeleton !== false && projectsLoadHost) projectsLoadHost.remove();
+        if (window.KSL_LIVE) window.KSL_LIVE.show("[data-ksl-await='page']");
+    }
+
     window.KSL_CONTENT.fetchJson("/api/public/projects", "data/projects.json").then(function (data) {
         paintIntro(data);
         render(data);
-        if (window.KSL_LIVE) window.KSL_LIVE.show("[data-ksl-await='page']");
+        finishProjectsLoad(true);
     }).catch(function () {
-        if (window.KSL_LIVE) window.KSL_LIVE.show("[data-ksl-await='page']");
+        if (projectsLoadHost && window.KSL_SKELETONS) {
+            projectsLoadHost.innerHTML = window.KSL_SKELETONS.error(
+                "Projects unavailable",
+                "We could not load the project catalogue. Try again."
+            );
+            projectsLoadHost.addEventListener("click", function (event) {
+                if (event.target.closest("[data-ksl-reload]")) window.location.reload();
+            }, { once: true });
+        }
+        finishProjectsLoad(false);
     });
 })();

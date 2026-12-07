@@ -7,6 +7,10 @@
         return;
     }
 
+    if (window.KSL_SKELETONS) {
+        window.KSL_SKELETONS.mount(grid, "product-grid", 6);
+    }
+
     function escapeHtml(value) {
         return String(value == null ? "" : value)
             .replace(/&/g, "&amp;")
@@ -138,6 +142,12 @@
         showPhotos();
         if (window.KSL_LIVE) window.KSL_LIVE.show("[data-ksl-await='page']");
     }).catch(function () {
+        if (window.KSL_SKELETONS) {
+            grid.innerHTML = window.KSL_SKELETONS.error(
+                "Products unavailable",
+                "We could not load the product range. Try again."
+            );
+        }
         showPhotos();
         if (window.KSL_LIVE) window.KSL_LIVE.show("[data-ksl-await='page']");
     });

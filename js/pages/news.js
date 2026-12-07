@@ -242,7 +242,11 @@
 
         function loadNews() {
             grid.setAttribute("aria-busy", "true");
-            grid.innerHTML = "";
+            if (window.KSL_SKELETONS) {
+                window.KSL_SKELETONS.mount(grid, activeTab === "events" ? "event-pack" : "feed-grid", PAGE_SIZE);
+            } else {
+                grid.innerHTML = "";
+            }
             Promise.all([
                 (window.KSL_CONTENT
                     ? window.KSL_CONTENT.fetchJson("/api/public/news", "data/news.json")
@@ -301,6 +305,9 @@
 
     var press = document.getElementById("ksl-press-kit");
     if (press) {
+        if (window.KSL_SKELETONS) {
+            window.KSL_SKELETONS.mount(press, "article-detail");
+        }
         function fetchPress() {
             return window.KSL_CONTENT
                 ? window.KSL_CONTENT.fetchJson("/api/public/press", "data/press.json")

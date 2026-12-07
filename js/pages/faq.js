@@ -69,6 +69,10 @@
         );
     }
 
+    if (window.KSL_SKELETONS) {
+        window.KSL_SKELETONS.mount(root, "faq-list", 5);
+    }
+
     (window.KSL_CONTENT
         ? window.KSL_CONTENT.fetchJson("/api/public/faq", "data/faq.json")
         : fetch("data/faq.json").then(function (res) { return res.json(); }))

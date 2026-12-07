@@ -45,7 +45,7 @@
     <script src="js/intro.js?v=20261116-1"></script>
     <script src="js/portal-host.js?v=20261111-1"></script>
     <script src="js/maintenance.js?v=20261116-5"></script>
-    <script src="js/ksl-live.js?v=20261206-perf"></script>
+    <script src="js/ksl-live.js?v=20261206-skeletons"></script>
 </head>
 <body data-ksl-scripts="core wow" data-ksl-page="faq" data-ksl-motif="lighthouse" data-ksl-motif-2="bell">
     <div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
@@ -171,7 +171,7 @@
 <main class="container-xxl py-5"><div class="container">
   <p>Answers about procurement, vessels, complaints, yard visits, and careers. See also our <a href="downloads.html#dl-charter">Citizen Service Delivery Charter</a>.</p>
   <input class="form-control ksl-faq-search" type="search" id="ksl-faq-search" placeholder="Search questions…" aria-label="Search FAQ">
-  <div id="ksl-faq-root" data-ksl-await="page" aria-live="polite"></div>
+  <div id="ksl-faq-root" data-ksl-await="page" data-ksl-skeleton="faq-list" data-ksl-skeleton-count="5" aria-live="polite"></div>
 </div></main>
     <div class="container-fluid bg-dark text-light footer footer-zones mt-5 py-5">
         <div class="container py-5">

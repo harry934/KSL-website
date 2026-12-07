@@ -3,15 +3,22 @@
     "use strict";
 
     var style = document.createElement("style");
-    // Skeleton shimmer for dynamic regions; keep layout stable (no full-page blank).
     style.textContent =
         "[data-ksl-await='settings']:not(.is-live){color:transparent!important}" +
-        "[data-ksl-await='page']:not(.is-live){min-height:8rem}" +
-        "[data-ksl-await='page']:not(.is-live).ksl-skeleton-shimmer," +
-        "[data-ksl-await='page']:not(.is-live) .ksl-skeleton-shimmer{" +
-        "background:linear-gradient(90deg,#e8edf2 25%,#f4f7fa 37%,#e8edf2 63%);background-size:400% 100%;animation:kslSkel 1.2s ease infinite;border-radius:10px;min-height:10rem}" +
-        "@keyframes kslSkel{0%{background-position:100% 50%}100%{background-position:0 50%}}";
+        "[data-ksl-await='page']:not(.is-live):not(.ksl-skeleton-host){min-height:8rem}";
     document.head.appendChild(style);
+
+    (function loadSkeletons() {
+        var path = "js/ksl-skeletons.js";
+        var v = document.querySelector('script[src*="ksl-live.js"]');
+        if (v && v.src.indexOf("?v=") !== -1) {
+            path += v.src.slice(v.src.indexOf("?v="));
+        }
+        var tag = document.createElement("script");
+        tag.src = path;
+        tag.async = false;
+        document.head.appendChild(tag);
+    })();
 
     function list(target) {
         if (!target) return document.querySelectorAll("[data-ksl-await]");

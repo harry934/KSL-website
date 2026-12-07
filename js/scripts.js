@@ -2,7 +2,7 @@
 (function () {
     "use strict";
 
-    var ASSET_V = "20261206-perf";
+    var ASSET_V = "20261206-skeletons";
 
     var BUNDLES = {
         wow: [
@@ -20,6 +20,8 @@
         "lib/vendor/bootstrap.bundle.min.js"
     ];
 
+    var MOBILE_NAV = "js/mobile-nav.js?v=" + ASSET_V;
+
     var TAIL = [
         "js/input-guard.js",
         "js/sanitize.js",
@@ -30,8 +32,7 @@
         "js/motion.js",
         "js/lang.js",
         "js/doodles.js",
-        "js/main.js?v=" + ASSET_V,
-        "js/mobile-nav.js?v=" + ASSET_V
+        "js/main.js?v=" + ASSET_V
     ];
 
     function withV(path) {
@@ -90,6 +91,11 @@
 
     preloadPages();
 
+    /* No jQuery dependency — load early so the header menu appears on mobile preview. */
+    loadScript(MOBILE_NAV).catch(function (err) {
+        console.error(err);
+    });
+
     function parseBundles() {
         var raw = document.body.getAttribute("data-ksl-scripts") || "core wow";
         return raw.split(/\s+/).filter(Boolean);
@@ -98,6 +104,7 @@
     var EARLY = [
         "js/sanitize.js",
         "js/ksl-content.js",
+        "js/ksl-skeletons.js",
         "js/site-images.js",
         "js/site-settings.js"
     ];
