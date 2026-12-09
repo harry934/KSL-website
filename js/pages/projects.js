@@ -128,7 +128,10 @@
         });
         var list = root.querySelector(".ksl-svc-tabs");
         var host = list && list.parentElement;
-        if (!list || !host) return;
+        if (!list || !host) {
+            showCatalogChrome();
+            return;
+        }
         var order = [];
         var groups = {};
         items.forEach(function (item) {
@@ -148,7 +151,10 @@
             if (ib === -1) ib = saved.length + (preferred.indexOf(b) === -1 ? 100 : preferred.indexOf(b));
             return ia - ib;
         });
-        if (!order.length) return;
+        if (!order.length) {
+            showCatalogChrome();
+            return;
+        }
         host.querySelectorAll(".ksl-svc-panel").forEach(function (panel) { panel.remove(); });
         list.innerHTML = order.map(function (key, index) {
             var group = groups[key];
@@ -173,13 +179,21 @@
             section.innerHTML = "<header><h2>" + escapeHtml(title) + "</h2>" + (blurb ? "<p>" + escapeHtml(blurb) + "</p>" : "") + '</header><div class="ksl-project-grid">' + group.items.map(card).join("") + "</div>";
             host.appendChild(section);
         });
-        list.hidden = false;
+        showCatalogChrome();
         if (window.kslBindServiceTabs) window.kslBindServiceTabs();
     }
 
-    function restoreStaticTabs() {
+    /** The tab bar must stay visible — hiding `.ksl-svc-tabs` hid every category switcher. */
+    function showCatalogChrome() {
         var list = root.querySelector(".ksl-svc-tabs");
-        if (list) list.hidden = false;
+        if (list) {
+            list.hidden = false;
+            list.removeAttribute("hidden");
+        }
+    }
+
+    function restoreStaticTabs() {
+        showCatalogChrome();
         root.querySelectorAll(".ksl-svc-panel").forEach(function (panel) {
             panel.hidden = panel.id !== "ship-construction";
         });
@@ -225,20 +239,14 @@
     if (projectsLoadHost && window.KSL_SKELETONS) {
         window.KSL_SKELETONS.mount(projectsLoadHost, "catalog-page");
     }
-    root.querySelectorAll(".ksl-svc-tabs, .ksl-svc-panel").forEach(function (el) {
-        el.hidden = true;
-    });
 
     function finishProjectsLoad(removeSkeleton) {
+        showCatalogChrome();
         if (removeSkeleton !== false && projectsLoadHost) projectsLoadHost.remove();
         if (window.KSL_LIVE) window.KSL_LIVE.show("[data-ksl-await='page']");
     }
 
-    window.KSL_CONTENT.fetchJson("/api/public/projects", "data/projects.json").then(function (data) {
-        paintIntro(data);
-        render(data);
-        finishProjectsLoad(true);
-    }).catch(function () {
+    function showLoadError() {
         if (projectsLoadHost && window.KSL_SKELETONS) {
             projectsLoadHost.innerHTML = window.KSL_SKELETONS.error(
                 "Projects unavailable",
@@ -248,6 +256,21 @@
                 if (event.target.closest("[data-ksl-reload]")) window.location.reload();
             }, { once: true });
         }
+    }
+
+    window.KSL_CONTENT.fetchJson("/api/public/projects", "data/projects.json").then(function (data) {
+        var items = data && data.items;
+        if (!items || !items.length) {
+            showLoadError();
+            restoreStaticTabs();
+            finishProjectsLoad(false);
+            return;
+        }
+        paintIntro(data);
+        render(data);
+        finishProjectsLoad(true);
+    }).catch(function () {
+        showLoadError();
         restoreStaticTabs();
         finishProjectsLoad(false);
     });

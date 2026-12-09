@@ -2,7 +2,7 @@
 (function () {
     "use strict";
 
-    var ASSET_V = "20261206-skeletons";
+    var ASSET_V = "20261209-projects";
 
     var BUNDLES = {
         wow: [
