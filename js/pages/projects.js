@@ -65,6 +65,21 @@
         return key || "ship-construction";
     }
 
+    function photoBlock(image, title) {
+        if (!image) return "";
+        var url = escapeHtml(image);
+        return (
+            '<a class="ksl-project-photo ksl-media-frame is-waiting" href="' + url + '" data-lightbox="projects" data-title="' + title + '" data-ksl-media-href="' + url + '">' +
+            '<span class="ksl-media-skeleton ksl-skel-block ksl-skel-shimmer" aria-hidden="true"></span>' +
+            '<img alt="' + title + '" decoding="async" loading="lazy" data-ksl-media-src="' + url + '">' +
+            "</a>"
+        );
+    }
+
+    function hydrateProjectMedia(scope) {
+        if (window.KSL_MEDIA) window.KSL_MEDIA.observe(scope || root);
+    }
+
     function card(item) {
         var image = safeUrl(item.image);
         var title = escapeHtml(item.title);
@@ -75,10 +90,7 @@
             : "";
         return (
             '<article class="ksl-project">' +
-            (image
-                ? '<a class="ksl-project-photo" href="' + escapeHtml(image) + '" data-lightbox="projects" data-title="' + title + '">' +
-                  '<img src="' + escapeHtml(image) + '" alt="' + title + '"></a>'
-                : "") +
+            photoBlock(image, title) +
             "<div><h3>" + title + "</h3><p>" + escapeHtml(item.subtitle || "") + "</p>" +
             '<div class="ksl-project-actions">' +
             '<a class="ksl-project-action" href="contact.html">Enquire</a>' +
@@ -105,10 +117,16 @@
         if (body) body.innerHTML = detailsHtml(item.details);
         if (img && media) {
             var image = safeUrl(item.image);
+            media.classList.remove("is-ready", "is-fallback", "is-waiting");
+            media.classList.add("ksl-media-frame");
             if (image) {
-                img.src = image;
                 img.alt = item.title || "";
                 media.hidden = false;
+                if (window.KSL_MEDIA) {
+                    window.KSL_MEDIA.loadInto(img, image);
+                } else {
+                    img.src = image;
+                }
             } else {
                 img.removeAttribute("src");
                 img.alt = "";
@@ -180,6 +198,7 @@
             host.appendChild(section);
         });
         showCatalogChrome();
+        hydrateProjectMedia(host);
         if (window.kslBindServiceTabs) window.kslBindServiceTabs();
     }
 
@@ -201,6 +220,11 @@
     }
 
     root.addEventListener("click", function (event) {
+        if (event.target.closest('[role="tab"]')) {
+            requestAnimationFrame(function () {
+                hydrateProjectMedia(root);
+            });
+        }
         var btn = event.target.closest("[data-project-more]");
         if (!btn) return;
         event.preventDefault();

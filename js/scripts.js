@@ -2,7 +2,7 @@
 (function () {
     "use strict";
 
-    var ASSET_V = "20261209-projects";
+    var ASSET_V = "20261209-media";
 
     var BUNDLES = {
         wow: [
@@ -105,6 +105,7 @@
         "js/sanitize.js",
         "js/ksl-content.js",
         "js/ksl-skeletons.js",
+        "js/ksl-media.js",
         "js/site-images.js",
         "js/site-settings.js"
     ];

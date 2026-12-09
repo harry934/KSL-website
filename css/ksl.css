@@ -8094,6 +8094,50 @@ html[lang="sw"] .download-button .download::after {
     object-fit: cover;
 }
 
+/* Progressive CMS photos (projects, etc.) */
+.ksl-media-frame {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    background: #e8edf2;
+}
+
+.ksl-media-frame .ksl-media-skeleton {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    border-radius: 0;
+    margin: 0;
+}
+
+.ksl-media-frame.is-waiting img {
+    opacity: 0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.ksl-media-frame.is-ready img,
+.ksl-media-frame.is-fallback img {
+    position: relative;
+    opacity: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity .4s ease;
+}
+
+.ksl-project-modal-media.ksl-media-frame,
+#kslProjectModalMedia.ksl-media-frame {
+    min-height: 220px;
+}
+
+.ksl-project-modal-media.is-waiting img,
+#kslProjectModalMedia.is-waiting img {
+    opacity: 0;
+}
+
 .ksl-project > div {
     flex: 1 1 auto;
     display: flex;
