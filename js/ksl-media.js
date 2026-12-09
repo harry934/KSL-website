@@ -3,7 +3,8 @@
     "use strict";
 
     var FALLBACK = "img/ksl/yard.jpg";
-    var TIMEOUT_MS = 12000;
+    var TIMEOUT_MS = 22000;
+    var RETRY_DELAY_MS = 700;
     var armed = typeof WeakSet !== "undefined" ? new WeakSet() : null;
     var pending = Object.create(null);
     var observer =
@@ -42,25 +43,38 @@
         img.classList.add("is-ready");
     }
 
-    function preload(url, done) {
+    function preload(url, done, attempt) {
         if (!url) {
             done(false);
             return;
         }
-        var key = url;
-        if (pending[key]) {
-            pending[key].push(done);
+        attempt = attempt || 0;
+        var key = url + "|" + attempt;
+        if (attempt === 0 && pending[url]) {
+            pending[url].push(done);
             return;
         }
-        pending[key] = [done];
+        if (attempt === 0) pending[url] = [done];
         var img = new Image();
         var finished = false;
         function settle(ok) {
             if (finished) return;
             finished = true;
             clearTimeout(timer);
-            var list = pending[key] || [];
-            delete pending[key];
+            if (!ok && attempt < 1) {
+                setTimeout(function () {
+                    preload(url, function (retryOk) {
+                        var list = pending[url] || [];
+                        delete pending[url];
+                        list.forEach(function (fn) {
+                            fn(retryOk);
+                        });
+                    }, attempt + 1);
+                }, RETRY_DELAY_MS);
+                return;
+            }
+            var list = pending[url] || [];
+            delete pending[url];
             list.forEach(function (fn) {
                 fn(ok);
             });
@@ -97,16 +111,32 @@
         });
     }
 
+    function panelVisible(frame) {
+        var panel = frame.closest(".ksl-svc-panel,[role='tabpanel']");
+        return !panel || !panel.hidden;
+    }
+
     function observe(scope) {
         var root = scope && scope.querySelectorAll ? scope : document;
         root.querySelectorAll(".ksl-media-frame:not(.is-ready):not(.is-fallback)").forEach(function (frame) {
             if (armed && armed.has(frame)) return;
+            if (!panelVisible(frame)) return;
             if (observer) {
                 observer.observe(frame);
             } else {
                 loadFrame(frame);
             }
         });
+    }
+
+    function refreshVisible(scope) {
+        var root = scope && scope.querySelectorAll ? scope : document;
+        root.querySelectorAll(".ksl-svc-panel:not([hidden]) .ksl-media-frame:not(.is-ready):not(.is-fallback)").forEach(
+            function (frame) {
+                if (armed && armed.has(frame)) return;
+                loadFrame(frame);
+            }
+        );
     }
 
   /** Modal / single img targets (no frame wrapper). */
@@ -142,6 +172,7 @@
 
     global.KSL_MEDIA = {
         observe: observe,
+        refreshVisible: refreshVisible,
         loadInto: loadInto,
         preload: preload,
         fallback: FALLBACK

@@ -72,19 +72,43 @@
         return ext === "mp4" || ext === "webm";
     }
 
-    /** Accept relative img/, https, and http URLs on the portal/site host (VPS staging). */
+    function isStoredFileUrl(parsed) {
+        return /\/api\/stored-file$/i.test(parsed.pathname || "");
+    }
+
+    function portalStoredFileUrl(search) {
+        var base = apiBase();
+        if (!base) return "";
+        return base.replace(/\/$/, "") + "/api/stored-file" + (search || "");
+    }
+
+    /** Accept relative img/, portal stored-file URLs, https, and http on the current site host. */
     function safeMediaUrl(value) {
         var url = String(value || "").trim();
         if (!url || url.indexOf("..") !== -1) return "";
         if (/^\/?img\/[\w./-]+$/i.test(url)) return url.replace(/^\//, "");
         try {
             var parsed = new URL(url, typeof location !== "undefined" ? location.href : "http://localhost");
+            if (/^\/img\//i.test(parsed.pathname)) {
+                return parsed.pathname.replace(/^\//, "") + (parsed.search || "");
+            }
+            if (isStoredFileUrl(parsed)) {
+                var rewritten = portalStoredFileUrl(parsed.search);
+                if (rewritten) return rewritten;
+            }
             if (parsed.protocol === "https:") return parsed.href;
             if (parsed.protocol === "http:") {
                 var host = parsed.hostname.toLowerCase();
                 var portal = portalHostname();
                 var local = typeof location !== "undefined" ? location.hostname.toLowerCase() : "";
                 if ((portal && host === portal) || (local && host === local)) return parsed.href;
+                if (isStoredFileUrl(parsed)) {
+                    rewritten = portalStoredFileUrl(parsed.search);
+                    if (rewritten) return rewritten;
+                }
+                if (/^\/img\//i.test(parsed.pathname)) {
+                    return parsed.pathname.replace(/^\//, "") + (parsed.search || "");
+                }
             }
         } catch (err) {
             return "";

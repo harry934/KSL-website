@@ -77,7 +77,10 @@
     }
 
     function hydrateProjectMedia(scope) {
-        if (window.KSL_MEDIA) window.KSL_MEDIA.observe(scope || root);
+        if (!window.KSL_MEDIA) return;
+        var host = scope || root;
+        window.KSL_MEDIA.observe(host);
+        window.KSL_MEDIA.refreshVisible(host);
     }
 
     function card(item) {
