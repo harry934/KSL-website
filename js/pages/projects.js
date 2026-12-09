@@ -21,6 +21,9 @@
     }
 
     function safeUrl(value) {
+        if (window.KSL_CONTENT && window.KSL_CONTENT.safeMediaUrl) {
+            return window.KSL_CONTENT.safeMediaUrl(value);
+        }
         var url = String(value || "").trim();
         if (/^(https?:)?\/\//i.test(url) || /^[\w./#?=&%-]+$/.test(url)) return url;
         return "";
@@ -170,6 +173,16 @@
             section.innerHTML = "<header><h2>" + escapeHtml(title) + "</h2>" + (blurb ? "<p>" + escapeHtml(blurb) + "</p>" : "") + '</header><div class="ksl-project-grid">' + group.items.map(card).join("") + "</div>";
             host.appendChild(section);
         });
+        list.hidden = false;
+        if (window.kslBindServiceTabs) window.kslBindServiceTabs();
+    }
+
+    function restoreStaticTabs() {
+        var list = root.querySelector(".ksl-svc-tabs");
+        if (list) list.hidden = false;
+        root.querySelectorAll(".ksl-svc-panel").forEach(function (panel) {
+            panel.hidden = panel.id !== "ship-construction";
+        });
         if (window.kslBindServiceTabs) window.kslBindServiceTabs();
     }
 
@@ -235,6 +248,7 @@
                 if (event.target.closest("[data-ksl-reload]")) window.location.reload();
             }, { once: true });
         }
+        restoreStaticTabs();
         finishProjectsLoad(false);
     });
 })();
