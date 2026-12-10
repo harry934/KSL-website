@@ -242,7 +242,14 @@
     {
       "id": "about.16-kenya-railways-workshop",
       "page": "About",
-      "label": "Kenya Railways",
+      "label": "Nairobi Workshop",
+      "src": "img/ksl/yard.jpg",
+      "kind": "img"
+    },
+    {
+      "id": "about.17-nairobi-hq",
+      "page": "About",
+      "label": "Nairobi HQ",
       "src": "img/ksl/yard.jpg",
       "kind": "img"
     },
@@ -375,7 +382,7 @@
     {
       "id": "index.18-kenya-railways-workshop",
       "page": "Home",
-      "label": "Kenya Railways",
+      "label": "Nairobi Workshop",
       "src": "img/ksl/yard.jpg",
       "kind": "img"
     },
