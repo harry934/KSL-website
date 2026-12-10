@@ -65,16 +65,18 @@ step() { echo ""; echo "==> $1"; }
 patch_env_file() {
   local path="$1"
   [[ -f "$path" ]] || return 0
-  python3 - "$path" "$PORTAL_BASE" "$SITE" "$ORIGINS" "$BASE_PATH" <<'PY'
+  local tmp
+  tmp="$(mktemp)"
+  python3 - "$path" "$tmp" "$PORTAL_BASE" "$SITE" "$ORIGINS" "$BASE_PATH" <<'PY'
 import sys
-path, portal, site, origins, base_path = sys.argv[1:6]
+src, dest, portal, site, origins, base_path = sys.argv[1:7]
 wanted = {
     "NEXT_PUBLIC_PORTAL_URL": portal,
     "NEXT_PUBLIC_SITE_URL": site,
     "PUBLIC_SITE_ORIGIN": origins,
     "NEXT_PUBLIC_BASE_PATH": base_path,
 }
-lines = open(path).read().splitlines()
+lines = open(src).read().splitlines()
 seen = set()
 out = []
 for line in lines:
@@ -87,8 +89,14 @@ for line in lines:
 for key, value in wanted.items():
     if key not in seen:
         out.append(f"{key}={value}")
-open(path, "w").write("\n".join(out) + "\n")
+open(dest, "w").write("\n".join(out) + "\n")
 PY
+  if [[ -w "$path" ]]; then
+    cat "$tmp" > "$path"
+  else
+    sudo cp "$tmp" "$path"
+  fi
+  rm -f "$tmp"
   echo "    Updated $path"
 }
 
