@@ -1,5 +1,5 @@
-import { storedFileUrl } from "@/lib/storage";
 import { storageObjectFrom } from "@/lib/storage-path";
+import { storedFilePublicUrl } from "@/lib/stored-file-public-url";
 
 const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
 if (process.env.NODE_ENV === "production" && !configuredSiteUrl) {
@@ -18,7 +18,7 @@ export function normalizeLegacyMediaUrl(value: string) {
 
   const object = storageObjectFrom(trimmed);
   if (object?.bucket === "media-public") {
-    return storedFileUrl(object.bucket, object.path);
+    return storedFilePublicUrl(object.bucket, object.path);
   }
 
   if (/^https?:\/\//i.test(trimmed)) {
