@@ -136,7 +136,7 @@ export type AppearanceSettings = {
 };
 
 export type MaintenanceSettings = {
-  /** Visitors who open the public site by an IP address see the maintenance page. */
+  /** When on, visitors to the public website see the maintenance page instead of normal pages. */
   enabled: boolean;
   /** Nairobi wall clock, YYYY-MM-DDTHH:mm. Empty stays up until the switch is turned off. */
   endsAt: string;

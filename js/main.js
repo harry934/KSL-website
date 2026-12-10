@@ -2365,6 +2365,7 @@
         var contactChallenge = "";
         var turnstileToken = "";
         var turnstileWidget = null;
+        var turnstileEnabled = false;
 
         var loadChallenge = function () {
             var base = window.KSL_CONTENT ? window.KSL_CONTENT.apiBase() : "";
@@ -2374,14 +2375,12 @@
                 .then(function (data) {
                     contactChallenge = data && data.challenge ? data.challenge : "";
                     if (!data || !data.turnstileSiteKey) {
-                        if (contactError && !data.turnstileSiteKey) {
-                            contactError.hidden = false;
-                            contactError.textContent =
-                                "The security check is not set up yet. Please email publicaffairs@kenyashipyards.co.ke.";
-                            if (contactBtn) contactBtn.disabled = true;
-                        }
+                        turnstileEnabled = false;
+                        var slotOff = document.getElementById("ksl-turnstile");
+                        if (slotOff) slotOff.hidden = true;
                         return;
                     }
+                    turnstileEnabled = true;
                     if (turnstileWidget) return;
                     var slot = document.getElementById("ksl-turnstile");
                     if (!slot) return;
@@ -2466,7 +2465,7 @@
                 fail("The form cannot be sent right now. Email publicaffairs@kenyashipyards.co.ke.");
                 return;
             }
-            if (!turnstileToken) {
+            if (turnstileEnabled && !turnstileToken) {
                 fail("Complete the security check below the form, or refresh the page and try again.");
                 contactBtn.disabled = false;
                 contactForm.classList.remove("is-sailing");

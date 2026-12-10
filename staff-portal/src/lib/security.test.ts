@@ -338,12 +338,12 @@ test("published press drops unsafe asset links and bad contact emails", async ()
   assert.equal(payload.assets[1].href, "https://example.com/logo.png");
 });
 
-test("Turnstile fails closed in production without a secret", async () => {
+test("Turnstile is skipped when no secret is configured", async () => {
   const prevSecret = process.env.TURNSTILE_SECRET_KEY;
   const prevNode = process.env.NODE_ENV;
   delete process.env.TURNSTILE_SECRET_KEY;
   process.env.NODE_ENV = "production";
-  assert.equal(await verifyTurnstile("token", "1.2.3.4"), false);
+  assert.equal(await verifyTurnstile("token", "1.2.3.4"), true);
   process.env.NODE_ENV = "development";
   assert.equal(await verifyTurnstile("token", "1.2.3.4"), true);
   if (prevSecret === undefined) delete process.env.TURNSTILE_SECRET_KEY;

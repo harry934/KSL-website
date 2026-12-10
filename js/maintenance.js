@@ -1,17 +1,9 @@
-/* Shows the maintenance page only when the hostname is an IP address
-   and Site settings has the switch on. A domain name stays on the website.
-   Add ?ksl-maint=1 to preview the page on any address. */
+/* Shows the maintenance page when Site settings has the switch on.
+   Add ?ksl-maint=1 to preview the page without saving settings. */
 (function () {
     "use strict";
 
-    function isIp(host) {
-        var name = String(host || "").replace(/^\[|\]$/g, "");
-        if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(name)) return true;
-        return name.indexOf(":") !== -1;
-    }
-
     var preview = /(?:\?|&)ksl-maint=1(?:&|$)/.test(window.location.search || "");
-    if (!isIp(window.location.hostname) && !preview) return;
 
     var DEFAULT_MESSAGE = "We're currently performing scheduled maintenance. We should be back shortly. Thank you for your patience.";
 

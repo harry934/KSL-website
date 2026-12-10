@@ -87,13 +87,13 @@ export function SiteSettingsEditor({ canEdit }: { canEdit: boolean }) {
 
       <FormSection
         title="Maintenance page"
-        description="Hides the public website when someone opens it by the server IP address. A real domain name, and the staff portal, stay open."
+        description="Replaces the public website with a maintenance screen. The staff portal at /kwela stays available."
       >
         <Switch
           checked={settings.maintenance.enabled}
           onChange={(enabled) => set("maintenance", { enabled })}
           label="Show the maintenance page"
-          hint="Turn this on before the domain is connected, so the site is not browsable from the server address."
+          hint="Visitors on kenyashipyards.co.ke see the maintenance screen until you turn this off."
         />
         <Field
           label="Message"
