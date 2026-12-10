@@ -2363,9 +2363,6 @@
         var contactOk = contactForm.querySelector(".ksl-send-ok");
         var contactBtn = contactForm.querySelector(".ksl-send-btn");
         var contactChallenge = "";
-        var turnstileToken = "";
-        var turnstileWidget = null;
-        var turnstileEnabled = false;
 
         var loadChallenge = function () {
             var base = window.KSL_CONTENT ? window.KSL_CONTENT.apiBase() : "";
@@ -2374,32 +2371,6 @@
                 .then(function (res) { return res.json(); })
                 .then(function (data) {
                     contactChallenge = data && data.challenge ? data.challenge : "";
-                    if (!data || !data.turnstileSiteKey) {
-                        turnstileEnabled = false;
-                        var slotOff = document.getElementById("ksl-turnstile");
-                        if (slotOff) slotOff.hidden = true;
-                        return;
-                    }
-                    turnstileEnabled = true;
-                    if (turnstileWidget) return;
-                    var slot = document.getElementById("ksl-turnstile");
-                    if (!slot) return;
-                    var render = function () {
-                        if (!window.turnstile || turnstileWidget) return;
-                        turnstileWidget = window.turnstile.render(slot, {
-                            sitekey: data.turnstileSiteKey,
-                            callback: function (token) { turnstileToken = token; }
-                        });
-                    };
-                    if (window.turnstile) {
-                        render();
-                        return;
-                    }
-                    var script = document.createElement("script");
-                    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-                    script.async = true;
-                    script.onload = render;
-                    document.head.appendChild(script);
                 })
                 .catch(function () { contactChallenge = ""; });
         };
@@ -2465,12 +2436,6 @@
                 fail("The form cannot be sent right now. Email publicaffairs@kenyashipyards.co.ke.");
                 return;
             }
-            if (turnstileEnabled && !turnstileToken) {
-                fail("Complete the security check below the form, or refresh the page and try again.");
-                contactBtn.disabled = false;
-                contactForm.classList.remove("is-sailing");
-                return;
-            }
             fetch(base + "/api/public/contact", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -2483,8 +2448,7 @@
                     message: val("message"),
                     preferredContact: pref ? pref.value : "",
                     website: contactForm.elements.website ? contactForm.elements.website.value.trim() : "",
-                    challenge: contactChallenge,
-                    turnstileToken: turnstileToken
+                    challenge: contactChallenge
                 })
             }).then(function (res) {
                 return res.json().catch(function () { return {}; }).then(function (data) {
@@ -2509,8 +2473,7 @@
                                         message: val("message"),
                                         preferredContact: pref ? pref.value : "",
                                         website: contactForm.elements.website ? contactForm.elements.website.value.trim() : "",
-                                        challenge: contactChallenge,
-                                        turnstileToken: turnstileToken
+                                        challenge: contactChallenge
                                     })
                                 });
                             }).then(function (retry) {
@@ -2532,7 +2495,6 @@
                     contactOk.textContent = "Your message has been received. We will get back to you.";
                     contactForm.reset();
                     contactChallenge = "";
-                    turnstileToken = "";
                     loadChallenge();
                     contactFields.forEach(function (field) {
                         field.classList.remove("is-valid", "is-invalid");

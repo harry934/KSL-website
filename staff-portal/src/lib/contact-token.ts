@@ -50,17 +50,7 @@ export function verifyContactToken(token: unknown): "ok" | "invalid" | "too_fast
   }
 }
 
-export async function verifyTurnstile(token: unknown, ip: string) {
-  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
-  if (!secret) return true;
-  if (typeof token !== "string" || !token || token.length > 2048) return false;
-  const body = new URLSearchParams({ secret, response: token });
-  if (ip && ip !== "unknown") body.set("remoteip", ip);
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-    method: "POST",
-    body,
-  });
-  if (!response.ok) return false;
-  const result = (await response.json()) as { success?: boolean };
-  return result.success === true;
+/** Turnstile is not used. Contact stays limited by the form challenge, field whitelist, and hourly cap. */
+export async function verifyTurnstile(_token: unknown, _ip: string) {
+  return true;
 }

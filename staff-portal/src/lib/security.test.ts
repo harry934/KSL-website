@@ -430,6 +430,15 @@ test("messages unlock token is bound to user and expires", () => {
   else process.env.MESSAGE_VIEW_UNLOCK_SECRET = prev;
 });
 
+test("client IP prefers Cloudflare visitor address over the shared proxy address", () => {
+  const asReq = (headers: Record<string, string>) =>
+    ({ headers: { get: (name: string) => headers[name.toLowerCase()] ?? null } }) as NextRequest;
+  assert.equal(
+    clientIp(asReq({ "cf-connecting-ip": "41.90.1.2", "x-real-ip": "104.21.67.18" })),
+    "41.90.1.2",
+  );
+});
+
 test("client IP prefers Vercel and x-real-ip; ignores spoofed XFF prefix", () => {
   const asReq = (headers: Record<string, string>) =>
     ({ headers: { get: (name: string) => headers[name.toLowerCase()] ?? null } }) as NextRequest;

@@ -8,13 +8,20 @@ const WINDOW_MINUTES = 15;
 const MAX_FAILURES_PER_IDENTIFIER = 5;
 const MAX_FAILURES_PER_IP = 20;
 
-/** Client IP for rate limits — prefer platform-set headers; resist X-Forwarded-For spoofing. */
+function firstIp(value: string | null) {
+  const ip = value?.split(",")[0]?.trim() || "";
+  if (!ip || ip.length > 80) return "";
+  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip) || ip.includes(":")) return ip;
+  return "";
+}
+
+/** Client IP for rate limits. Cloudflare's header is the real visitor; Nginx's X-Real-IP is often a shared Cloudflare address. */
 export function clientIp(req: NextRequest) {
-  const vercel = req.headers.get("x-vercel-forwarded-for")?.trim();
-  if (vercel) {
-    return vercel.split(",")[0]?.trim() || "unknown";
-  }
-  const real = req.headers.get("x-real-ip")?.trim();
+  const cloudflare = firstIp(req.headers.get("cf-connecting-ip"));
+  if (cloudflare) return cloudflare;
+  const vercel = firstIp(req.headers.get("x-vercel-forwarded-for"));
+  if (vercel) return vercel;
+  const real = firstIp(req.headers.get("x-real-ip"));
   if (real) return real;
   const forwarded = req.headers.get("x-forwarded-for");
   if (!forwarded) return "unknown";

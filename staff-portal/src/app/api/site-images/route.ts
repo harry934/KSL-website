@@ -2,7 +2,7 @@ import { createDatabaseClient } from "@/lib/db-client";
 import { requireStaff, logActivity, dbError } from "@/lib/api-auth";
 import { clearReviewDraft, editorSavePlan, saveBody } from "@/lib/draft-review";
 import { HOME_HERO_SLOT, isImagePath, isSiteImageSlot, parseHeroMedia, parseHeroMode, safeImageUrl, SITE_IMAGE_SLOTS } from "@/lib/site-images";
-import { siteAssetUrl } from "@/lib/site-url";
+import { normalizeLegacyMediaUrl, siteAssetUrl } from "@/lib/site-url";
 import { signedStoredFileUrl, storedFileUrl } from "@/lib/storage";
 import { storageObjectFrom } from "@/lib/storage-path";
 import { registerUploadedImage } from "@/lib/gallery-register";
@@ -88,10 +88,18 @@ export async function GET() {
       });
     }
   }
+  const readyOverrides = overrides.map((row) => ({
+    ...row,
+    public_url: row.public_url ? normalizeLegacyMediaUrl(row.public_url) : row.public_url,
+  }));
+  const readyLibrary = library.map((item) => ({
+    ...item,
+    url: normalizeLegacyMediaUrl(item.url),
+  }));
   return NextResponse.json({
     slots: SITE_IMAGE_SLOTS,
-    overrides,
-    library,
+    overrides: readyOverrides,
+    library: readyLibrary,
     pending: (drafts ?? []).length > 0,
   });
 }

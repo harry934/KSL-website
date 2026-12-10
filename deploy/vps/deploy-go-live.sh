@@ -22,4 +22,5 @@ git checkout vps-postgres
 git pull origin vps-postgres
 
 bash "$ROOT/deploy/vps/switch-to-domain.sh" "$DOMAIN"
+bash "$ROOT/deploy/vps/unlock-logins.sh"
 bash "$ROOT/deploy/vps/go-live-check.sh" "$DOMAIN"
