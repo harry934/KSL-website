@@ -7,9 +7,11 @@ test("public payload signing never exposes private stored-file paths", async () 
   const previousBase = process.env.NEXT_PUBLIC_BASE_PATH;
   process.env.NEXT_PUBLIC_PORTAL_URL = "https://portal.example.test/kwela";
   process.env.NEXT_PUBLIC_BASE_PATH = "/kwela";
+  process.env.NEXT_PUBLIC_SITE_URL = "https://www.example.test";
   try {
     const payload = await signPayload({
       image: "gallery/1710000000000-abcd1234.jpg",
+      staticImg: "http://178.162.219.218/img/ksl/gallery/photo.jpg",
       broken: "http://178.162.219.218/api/stored-file?bucket=media-public&path=organization/photo.jpg",
       privateFile: "private:downloads/reports/annual.pdf",
       legacy: '<a href="https://project.supabase.co/storage/v1/object/authenticated/downloads/reports/annual.pdf">file</a>',
@@ -23,11 +25,13 @@ test("public payload signing never exposes private stored-file paths", async () 
     const fixed = new URL(payload.broken);
     assert.equal(fixed.pathname, "/kwela/api/stored-file");
     assert.equal(fixed.searchParams.get("path"), "organization/photo.jpg");
+    assert.equal(payload.staticImg, "https://www.example.test/img/ksl/gallery/photo.jpg");
   } finally {
     if (previousPortal === undefined) delete process.env.NEXT_PUBLIC_PORTAL_URL;
     else process.env.NEXT_PUBLIC_PORTAL_URL = previousPortal;
     if (previousBase === undefined) delete process.env.NEXT_PUBLIC_BASE_PATH;
     else process.env.NEXT_PUBLIC_BASE_PATH = previousBase;
+    delete process.env.NEXT_PUBLIC_SITE_URL;
   }
 });
 

@@ -2,6 +2,7 @@ import { signedStoredFileUrl } from "@/lib/storage";
 import { storedFileUrl } from "@/lib/storage";
 import { storageObjectFrom } from "@/lib/storage-path";
 import { safeLink } from "@/lib/safe-link";
+import { normalizeLegacyMediaUrl } from "@/lib/site-url";
 
 const PREFIX = "private:";
 
@@ -44,6 +45,8 @@ export async function signPayload<T>(value: T): Promise<T> {
     if (value.includes("/storage/v1/object/")) {
       return value.replace(/https?:\/\/[^"' <>)\]]+/g, localizeStoredUrl) as T;
     }
+    const legacy = normalizeLegacyMediaUrl(value);
+    if (legacy !== value) return legacy as T;
     return value as T;
   }
   if (Array.isArray(value)) {

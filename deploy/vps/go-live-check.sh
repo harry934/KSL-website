@@ -43,10 +43,17 @@ else
   fail "Image URLs still wrong — run switch-to-domain.sh and rebuild portal"
 fi
 
-if curl -sf --max-time 15 "${PORTAL}/api/public/site-images" | grep -q 'http://178.162.219.218'; then
-  fail "API still returns old http://178.162.219.218 URLs"
+LEGACY_HTTP=0
+for path in site-images settings gallery organization "news?limit=20"; do
+  if curl -sf --max-time 20 "${PORTAL}/api/public/${path}" | grep -q 'http://178.162.219.218'; then
+    LEGACY_HTTP=1
+    break
+  fi
+done
+if [[ "$LEGACY_HTTP" -eq 1 ]]; then
+  fail "API still returns http://178.162.219.218 (pull latest code, rebuild portal)"
 else
-  pass "No legacy http://178.162.219.218 image URLs"
+  pass "No legacy http://178.162.219.218 URLs in public APIs"
 fi
 
 MAINT="$(curl -sf --max-time 15 "${PORTAL}/api/public/maintenance")"
