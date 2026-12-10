@@ -1,3 +1,6 @@
+import { storageObjectFrom } from "@/lib/storage-path";
+import { storedFilePublicUrl } from "@/lib/stored-file-public-url";
+
 function allowedHttpHosts() {
   const hosts = new Set<string>();
   for (const raw of [
@@ -78,6 +81,13 @@ export function safeImageUrl(value: unknown) {
 
   try {
     const url = new URL(trimmed);
+    const object = storageObjectFrom(trimmed);
+    if (object?.bucket === "media-public" && (isImagePath(trimmed) || isVideoPath(trimmed))) {
+      return storedFilePublicUrl(object.bucket, object.path);
+    }
+    if (url.pathname.startsWith("/img/") && (isImagePath(url.pathname) || isVideoPath(url.pathname))) {
+      return url.pathname.replace(/^\//, "") + url.search;
+    }
     if (url.protocol === "https:") return url.toString();
     if (url.protocol === "http:" && httpHostAllowed(url.host)) {
       return url.toString();

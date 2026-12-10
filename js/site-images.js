@@ -66,14 +66,20 @@
         if (el.classList && el.classList.contains("page-header")) {
             el.classList.add("is-waiting");
             el.classList.remove("is-photo-ready");
-            if (!url) {
-                el.classList.add("is-live");
-                return;
-            }
-            whenLoaded(url, function (ok) {
+            var headerUrl = url || "img/ksl/yard.jpg";
+            whenLoaded(headerUrl, function (ok) {
                 if (ok) {
-                    el.style.setProperty("--ksl-photo-page-header", 'url("' + url + '")');
+                    el.style.setProperty("--ksl-photo-page-header", 'url("' + headerUrl + '")');
                     revealPhoto(el);
+                } else if (headerUrl !== "img/ksl/yard.jpg") {
+                    whenLoaded("img/ksl/yard.jpg", function (fallbackOk) {
+                        if (fallbackOk) {
+                            el.style.setProperty("--ksl-photo-page-header", 'url("img/ksl/yard.jpg")');
+                            revealPhoto(el);
+                        }
+                        el.classList.add("is-live");
+                    });
+                    return;
                 }
                 el.classList.add("is-live");
             });

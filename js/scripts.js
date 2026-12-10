@@ -2,7 +2,7 @@
 (function () {
     "use strict";
 
-    var ASSET_V = "20261210-noturnstile";
+    var ASSET_V = "20261210-headers";
 
     var BUNDLES = {
         wow: [

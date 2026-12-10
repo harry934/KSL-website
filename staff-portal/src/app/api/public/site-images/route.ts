@@ -1,5 +1,5 @@
 import { createDatabaseClient } from "@/lib/db-client";
-import { HOME_HERO_SLOT, isImagePath, parseHeroBundle, safeImageUrl } from "@/lib/site-images";
+import { HOME_HERO_SLOT, isImagePath, parseHeroBundle, safeImageUrl, SITE_IMAGE_SLOTS } from "@/lib/site-images";
 import { NextRequest, NextResponse } from "next/server";
 import { signPayload } from "@/lib/stored-file";
 import { etagFromRevision } from "@/lib/public-revision";
@@ -51,6 +51,11 @@ export async function GET(req: NextRequest) {
     }
     const url = safeImageUrl(row.public_url);
     if (row.slot_id && url && isImagePath(url)) images[row.slot_id] = url;
+  }
+
+  for (const slot of SITE_IMAGE_SLOTS) {
+    if (images[slot.id] || !slot.src || slot.id === HOME_HERO_SLOT) continue;
+    if (slot.kind === "css" && slot.id.startsWith("header.")) images[slot.id] = slot.src;
   }
 
   return publicJsonResponse(req, await signPayload({ images, hero, heroMode }), etag);
