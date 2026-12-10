@@ -5,6 +5,7 @@ import { youtubeIdFrom } from "@/lib/gallery";
 import { applyBinDelete, restoreRow, splitRemoved } from "@/lib/recycle";
 import { releaseUnusedValues, rememberFiles } from "@/lib/storage-files";
 import { NextRequest, NextResponse } from "next/server";
+import { normalizeLegacyMediaUrl } from "@/lib/site-url";
 
 export async function GET() {
   const { error } = await requireStaff("gallery", "view");
@@ -21,9 +22,15 @@ export async function GET() {
   }
   const photos = splitRemoved(photosRes.data ?? []);
   const videos = splitRemoved(videosRes.data ?? []);
+  function withLiveUrls<T extends { public_url?: string | null }>(rows: T[]) {
+    return rows.map((row) => {
+      if (!row.public_url) return row;
+      return { ...row, public_url: normalizeLegacyMediaUrl(row.public_url) || row.public_url };
+    });
+  }
   return NextResponse.json({
-    photos: await overlayDrafts(admin, "gallery_photos", photos.items),
-    videos: await overlayDrafts(admin, "gallery_videos", videos.items),
+    photos: withLiveUrls(await overlayDrafts(admin, "gallery_photos", photos.items)),
+    videos: withLiveUrls(await overlayDrafts(admin, "gallery_videos", videos.items)),
     removedPhotos: photos.removed,
     removedVideos: videos.removed,
   });

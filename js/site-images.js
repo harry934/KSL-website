@@ -14,8 +14,14 @@
             ? window.KSL_CONTENT.safeMediaUrl(value)
             : "";
         if (!url) return "";
-        // CSS url("...") still needs quotes stripped from the value itself.
-        return url.replace(/"/g, "");
+        url = url.replace(/"/g, "");
+        // Root-relative paths so CSS url() is not resolved against /css/ksl.css.
+        if (url.indexOf("img/") === 0) return "/" + url;
+        return url;
+    }
+
+    function cssImage(url) {
+        return 'url("' + url + '")';
     }
 
     function whenLoaded(url, done) {
@@ -55,7 +61,7 @@
             hero.classList.remove("is-waiting");
             hero.classList.add("is-photo-ready");
             if (!document.documentElement.style.getPropertyValue("--ksl-photo-home-hero")) {
-                document.documentElement.style.setProperty("--ksl-photo-home-hero", 'url("img/ksl/mombasa.webp")');
+                document.documentElement.style.setProperty("--ksl-photo-home-hero", cssImage("/img/ksl/mombasa.webp"));
             }
         }
     }
@@ -64,25 +70,10 @@
         var id = el.getAttribute("data-ksl-image");
         var url = id && overrides[id];
         if (el.classList && el.classList.contains("page-header")) {
-            el.classList.add("is-waiting");
-            el.classList.remove("is-photo-ready");
-            var headerUrl = url || "img/ksl/yard.jpg";
-            whenLoaded(headerUrl, function (ok) {
-                if (ok) {
-                    el.style.setProperty("--ksl-photo-page-header", 'url("' + headerUrl + '")');
-                    revealPhoto(el);
-                } else if (headerUrl !== "img/ksl/yard.jpg") {
-                    whenLoaded("img/ksl/yard.jpg", function (fallbackOk) {
-                        if (fallbackOk) {
-                            el.style.setProperty("--ksl-photo-page-header", 'url("img/ksl/yard.jpg")');
-                            revealPhoto(el);
-                        }
-                        el.classList.add("is-live");
-                    });
-                    return;
-                }
-                el.classList.add("is-live");
-            });
+            var headerUrl = url || "/img/ksl/yard.jpg";
+            el.style.setProperty("--ksl-photo-page-header", cssImage(headerUrl));
+            revealPhoto(el);
+            el.classList.add("is-live");
             return;
         }
         if (!url) {
@@ -116,7 +107,7 @@
             if (!url) return;
             whenLoaded(url, function (ok) {
                 if (!ok) return;
-                document.documentElement.style.setProperty(CSS_SLOTS[id], 'url("' + url + '")');
+                document.documentElement.style.setProperty(CSS_SLOTS[id], cssImage(url));
                 if (id === "chrome.home-hero") {
                     revealPhoto(document.querySelector(".ksl-hero"));
                 }

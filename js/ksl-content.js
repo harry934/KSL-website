@@ -86,11 +86,11 @@
     function safeMediaUrl(value) {
         var url = String(value || "").trim();
         if (!url || url.indexOf("..") !== -1) return "";
-        if (/^\/?img\/[\w./-]+$/i.test(url)) return url.replace(/^\//, "");
+        if (/^\/?img\/[\w./-]+$/i.test(url)) return "/" + url.replace(/^\//, "");
         try {
             var parsed = new URL(url, typeof location !== "undefined" ? location.href : "http://localhost");
             if (/^\/img\//i.test(parsed.pathname)) {
-                return parsed.pathname.replace(/^\//, "") + (parsed.search || "");
+                return parsed.pathname + (parsed.search || "");
             }
             if (isStoredFileUrl(parsed)) {
                 var rewritten = portalStoredFileUrl(parsed.search);
@@ -107,7 +107,7 @@
                     if (rewritten) return rewritten;
                 }
                 if (/^\/img\//i.test(parsed.pathname)) {
-                    return parsed.pathname.replace(/^\//, "") + (parsed.search || "");
+                    return parsed.pathname + (parsed.search || "");
                 }
             }
         } catch (err) {
