@@ -284,8 +284,8 @@
             heroVideoAttached = false;
         });
 
-        var heroConn = navigator.connection || {};
-        var heroSlowNet = heroConn.saveData === true || /(^|-)2g$|^3g$/.test(heroConn.effectiveType || "");
+        var SHIPPED_HERO_FILM = "img/ksl/hero.mp4?v=20261210-sharp";
+        var heroSlowNet = false;
         var customMedia = null;
         var customHost = null;
         var customDots = null;
@@ -494,8 +494,8 @@
             hero.classList.remove("is-slide-ready");
             // Restore the shipped homepage film when CMS photos are cleared.
             heroVideoAttached = false;
-            if (heroVideo && !heroVideo.getAttribute("src") && !heroVideo.getAttribute("data-src")) {
-                heroVideo.setAttribute("data-src", "/img/ksl/hero.mp4?v=20261124-fast");
+            if (heroVideo && !heroVideo.getAttribute("src")) {
+                heroVideo.src = SHIPPED_HERO_FILM;
             }
             if (heroVideoEnabled && !reduceMotion.matches) playHeroVideo();
         }
@@ -509,6 +509,8 @@
                     mode = payload.mode;
                 }
             }
+            // Homepage film is the shipped mp4. Admin photos must not replace or delay it.
+            mode = reduceMotion.matches ? "images_only" : "video_only";
             window.KSL_HERO_MODE = mode;
             var photos = (list || []).filter(function (item) {
                 return item && item.kind === "image" && item.url;
@@ -524,8 +526,8 @@
                 hero.classList.remove("has-side-carousel");
                 hero.classList.remove("is-images-only");
                 hero.classList.remove("has-custom-media");
-                if (!heroVideo.getAttribute("data-src") && !heroVideo.getAttribute("src")) {
-                    heroVideo.setAttribute("data-src", "/img/ksl/hero.mp4?v=20261124-fast");
+                if (!heroVideo.getAttribute("src")) {
+                    heroVideo.src = SHIPPED_HERO_FILM;
                 }
                 heroVideoAttached = false;
                 if (heroVideoEnabled && !reduceMotion.matches) playHeroVideo();
@@ -544,7 +546,7 @@
             sideBySide = false;
             hero.classList.remove("has-side-carousel");
 
-            var filmSrc = heroVideo.getAttribute("data-src") || heroVideo.getAttribute("src") || "/img/ksl/hero.mp4?v=20261124-fast";
+            var filmSrc = SHIPPED_HERO_FILM;
             var usable = [];
             if (mode === "video_and_images" && !reduceMotion.matches) {
                 usable.push({
@@ -634,11 +636,8 @@
                 return;
             }
             heroVideoAttached = true;
-            var src = heroVideo.getAttribute("data-src") || heroVideo.getAttribute("src");
-            if (src && !heroVideo.getAttribute("src")) {
-                if (src.charAt(0) !== "/" && src.indexOf("://") === -1) {
-                    src = "/" + src.replace(/^\.\//, "");
-                }
+            var src = heroVideo.getAttribute("src") || SHIPPED_HERO_FILM;
+            if (!heroVideo.getAttribute("src")) {
                 heroVideo.src = src;
                 heroVideo.setAttribute("preload", "auto");
                 heroVideo.load();
