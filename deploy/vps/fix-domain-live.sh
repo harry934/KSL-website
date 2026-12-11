@@ -24,7 +24,7 @@ echo "=== Fix live domain: $DOMAIN ==="
 bash deploy/vps/switch-to-domain.sh "$DOMAIN"
 
 if [[ -f deploy/vps/nginx/kenyashipyards-ip.conf ]]; then
-  echo "Reloading Nginx (:80, domain in server_name)..."
+  echo "Reloading Nginx (:80, domain only — bare VPS IP returns 403)..."
   sudo cp deploy/vps/nginx/kenyashipyards-ip.conf /etc/nginx/sites-available/kenyashipyards
   sudo ln -sf /etc/nginx/sites-available/kenyashipyards /etc/nginx/sites-enabled/kenyashipyards
   sudo nginx -t

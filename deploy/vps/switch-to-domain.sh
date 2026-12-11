@@ -164,6 +164,14 @@ bash deploy/vps/restart-portal.sh
 step "5/6 — Copy public HTML/JS/CSS to $PUBLIC_DEST"
 DEST="$PUBLIC_DEST" bash deploy/vps/publish-public.sh
 
+if [[ -f "$ROOT/deploy/vps/nginx/kenyashipyards-ip.conf" ]]; then
+  echo "==> Nginx — domain only (http://VPS_IP returns 403)"
+  sudo cp "$ROOT/deploy/vps/nginx/kenyashipyards-ip.conf" /etc/nginx/sites-available/kenyashipyards
+  sudo ln -sf /etc/nginx/sites-available/kenyashipyards /etc/nginx/sites-enabled/kenyashipyards
+  sudo nginx -t
+  sudo systemctl reload nginx
+fi
+
 step "6/6 — Quick checks"
 HEALTH="$PORTAL_BASE/api/health"
 SETTINGS="$PORTAL_BASE/api/public/settings"

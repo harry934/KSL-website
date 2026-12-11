@@ -165,12 +165,19 @@ else
   echo "Publishing public site to $PUBLIC_DEST ..."
   DEST="$PUBLIC_DEST" bash deploy/vps/publish-public.sh
 
-  if [[ -f deploy/vps/nginx/kenyashipyards-ip.conf ]]; then
-    echo "Reloading Nginx (IP-only template on :80)..."
-    sudo cp deploy/vps/nginx/kenyashipyards-ip.conf /etc/nginx/sites-available/kenyashipyards
+  if [[ -f deploy/vps/nginx/kenyashipyards-staging.conf ]]; then
+    echo "Reloading Nginx (IP staging template on :80)..."
+    sudo cp deploy/vps/nginx/kenyashipyards-staging.conf /etc/nginx/sites-available/kenyashipyards
     sudo nginx -t
     sudo systemctl reload nginx
   fi
+fi
+
+if [[ -n "$DOMAIN" ]] && [[ -f deploy/vps/nginx/kenyashipyards-ip.conf ]]; then
+  echo "Reloading Nginx (domain-only; bare IP gets 403)..."
+  sudo cp deploy/vps/nginx/kenyashipyards-ip.conf /etc/nginx/sites-available/kenyashipyards
+  sudo nginx -t
+  sudo systemctl reload nginx
 fi
 
 echo
