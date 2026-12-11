@@ -22,6 +22,7 @@ export function LoginForm({ notice }: { notice?: string | null }) {
   const [passkeyLoading, setPasskeyLoading] = useState(false);
   const [step, setStep] = useState<LoginStep>("sign-in");
   const [afterRecoveryMfa, setAfterRecoveryMfa] = useState(false);
+  const [mfaRetryAt, setMfaRetryAt] = useState<string | null>(null);
 
   function goHome() {
     window.location.href = appPath("/");
@@ -47,6 +48,7 @@ export function LoginForm({ notice }: { notice?: string | null }) {
     setLoading(false);
     if (json.mfaRequired) {
       setAfterRecoveryMfa(false);
+      setMfaRetryAt(null);
       setStep("mfa");
       setError(null);
       toast("Enter the code from your authenticator app.");
@@ -71,10 +73,14 @@ export function LoginForm({ notice }: { notice?: string | null }) {
     setLoading(false);
     if (!res || !res.ok) {
       const message = json.error ?? "The code was not accepted.";
+      if (res?.status === 429 && typeof json.retryAt === "string") {
+        setMfaRetryAt(json.retryAt);
+      }
       setError(message);
       toast(message, "error");
       return;
     }
+    setMfaRetryAt(null);
     if (json.passwordResetRequired) {
       toast("Choose a new password to continue.");
     } else {
@@ -109,6 +115,7 @@ export function LoginForm({ notice }: { notice?: string | null }) {
       if (result.mfaRequired) {
         setPasskeyLoading(false);
         setAfterRecoveryMfa(false);
+        setMfaRetryAt(null);
         setStep("mfa");
         toast("Enter the code from your authenticator app.");
         return;
@@ -214,6 +221,7 @@ export function LoginForm({ notice }: { notice?: string | null }) {
         }
         busy={loading}
         error={error}
+        retryAt={mfaRetryAt}
         showRecoveryToggle
         onSubmit={onMfaSubmit}
         onBack={() => {

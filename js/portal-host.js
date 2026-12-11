@@ -1,10 +1,12 @@
-/* Leave origin as an empty string while the site stays on Vercel.
-   On the VPS, set it once to the staff portal address, with no trailing slash.
-   Example: var origin = "http://178.162.219.218/kwela";
-   bash deploy/vps/fill-ip.sh writes this line for you. */
+/* "same" loads live content from this website's own /api/public.
+   The web server forwards that path privately. An empty string uses data/*.json. */
 (function () {
     "use strict";
-    var origin = "http://178.162.219.218/kwela";
+    var origin = "same";
+    if (origin === "same") {
+        document.documentElement.setAttribute("data-ksl-content-api", location.origin);
+        return;
+    }
     if (!origin) return;
     document.documentElement.setAttribute("data-ksl-content-api", origin.replace(/\/$/, ""));
 })();

@@ -49,6 +49,7 @@ type OrganizationSettingsRow = IdRow & {
   board_groups: unknown;
   milestones_title: string | null;
   milestones_lead: string | null;
+  about_page: unknown;
 };
 type TableRows = {
   admin_profiles: AdminProfileRow;

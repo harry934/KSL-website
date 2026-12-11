@@ -8,7 +8,7 @@ import {
   type RegistrationResponseJSON,
   type WebAuthnCredential,
 } from "@simplewebauthn/server";
-import { clientIp, lockedUntil, recordAttempt } from "@/lib/auth-server";
+import { clearRecentFailures, clientIp, lockedUntil, recordAttempt } from "@/lib/auth-server";
 import { query, withTransaction } from "@/lib/db";
 import { logActivity } from "@/lib/api-auth";
 import { getStaffSession } from "@/lib/session";
@@ -161,6 +161,7 @@ export async function POST(req: NextRequest) {
       return authError();
     }
     await recordAttempt(identifier, ip, true);
+    await clearRecentFailures(identifier, ip, `mfa:${updated}`);
     return finishPrimaryAuth(req, updated, "login", { ip, method: "passkey" });
   }
 

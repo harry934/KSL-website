@@ -35,11 +35,11 @@ test("every account can open its own audit log", () => {
   );
 });
 
-test("organisation access adds a Board destination", () => {
+test("organisation access adds Who we are and Board destinations", () => {
   const links = permissionNavLinks(access(["organization"]));
   assert.deepEqual(
     links.map((link) => link.href),
-    ["/organization", "/board", "/recycle", "/activity"]
+    ["/organization", "/about", "/board", "/recycle", "/activity"]
   );
 });
 

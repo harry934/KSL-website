@@ -20,11 +20,13 @@ test("public payload signing never exposes private stored-file paths", async () 
     assert.equal(payload.privateFile, "");
     assert.equal(payload.legacy, '<a href="">file</a>');
     const image = new URL(payload.image);
-    assert.equal(image.pathname, "/kwela/api/stored-file");
-    assert.equal(image.searchParams.get("bucket"), "media-public");
+    assert.equal(image.origin, "https://www.example.test");
+    assert.equal(image.pathname, "/storage/media-public/gallery/1710000000000-abcd1234.jpg");
+    assert.equal(image.search, "");
     const fixed = new URL(payload.broken);
-    assert.equal(fixed.pathname, "/kwela/api/stored-file");
-    assert.equal(fixed.searchParams.get("path"), "organization/photo.jpg");
+    assert.equal(fixed.origin, "https://www.example.test");
+    assert.equal(fixed.pathname, "/storage/media-public/organization/photo.jpg");
+    assert.equal(JSON.stringify(payload).includes("/kwela"), false);
     assert.equal(payload.staticImg, "https://www.example.test/img/ksl/gallery/photo.jpg");
   } finally {
     if (previousPortal === undefined) delete process.env.NEXT_PUBLIC_PORTAL_URL;

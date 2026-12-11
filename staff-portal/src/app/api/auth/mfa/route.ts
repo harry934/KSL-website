@@ -27,7 +27,10 @@ export async function POST(req: NextRequest) {
   const blockedUntil = await lockedUntil(identifier, ip);
   if (blockedUntil) {
     return NextResponse.json(
-      { error: `Too many failed attempts. Try again after ${formatClock(blockedUntil)}.` },
+      {
+        error: `Too many failed attempts. Try again after ${formatClock(blockedUntil)}.`,
+        retryAt: blockedUntil.toISOString(),
+      },
       { status: 429 },
     );
   }

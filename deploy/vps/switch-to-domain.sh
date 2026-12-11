@@ -60,6 +60,14 @@ echo " Public root: $PUBLIC_DEST"
 echo "=============================================="
 echo
 
+if command -v sudo >/dev/null 2>&1; then
+  echo "$DOMAIN" | sudo tee /etc/ksl-deploy-domain >/dev/null
+else
+  echo "$DOMAIN" > /etc/ksl-deploy-domain 2>/dev/null || true
+fi
+echo "Recorded live hostname in /etc/ksl-deploy-domain (apply-update.sh will not reset to IP)."
+echo
+
 step() { echo ""; echo "==> $1"; }
 
 patch_env_file() {
@@ -110,18 +118,18 @@ if [[ -f /etc/ksl-portal.env ]]; then
   patch_env_file /etc/ksl-portal.env
 fi
 
-step "2/6 — Point js/portal-host.js at the portal"
-python3 - "$HOST_JS" "$PORTAL_BASE" <<'PY'
+step "2/6 — Keep the public site on same-origin /api/public"
+python3 - "$HOST_JS" <<'PY'
 import re, sys
-path, portal = sys.argv[1], sys.argv[2]
+path = sys.argv[1]
 text = open(path).read()
 pattern = r'(^[ \t]*var origin = ")[^"]*(";)\s*$'
-new, n = re.subn(pattern, rf'\g<1>{portal}\2', text, count=1, flags=re.M)
+new, n = re.subn(pattern, r'\g<1>same\2', text, count=1, flags=re.M)
 if n != 1:
     sys.exit("Could not find var origin = \"...\" in js/portal-host.js")
 open(path, "w").write(new)
 PY
-echo "    $HOST_JS → $PORTAL_BASE"
+echo "    $HOST_JS → same (Nginx forwards /api/public; the staff path stays off the public site)"
 
 step "3/6 — Build staff portal (embeds NEXT_PUBLIC_* in the bundle)"
 cd "$ROOT/staff-portal"
@@ -169,8 +177,10 @@ if curl -sS --max-time 10 "$IMAGES" | grep -q 'http://178.162.219.218'; then
 else
   echo "    OK: site-images API has no bare IP http URLs"
 fi
-if curl -sS --max-time 10 "$IMAGES" | grep -q "https://${DOMAIN}/kwela/api/stored-file"; then
-  echo "    OK: image URLs use https://${DOMAIN}/kwela/api/stored-file"
+if curl -sS --max-time 10 "$IMAGES" | grep -q "/kwela"; then
+  echo "WARNING: public image API still contains the staff path. Rebuild the portal." >&2
+elif curl -sS --max-time 10 "$IMAGES" | grep -q "/storage/media-public/"; then
+  echo "    OK: image URLs use /storage/media-public/"
 fi
 
 echo

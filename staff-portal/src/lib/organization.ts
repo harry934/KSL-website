@@ -1,3 +1,4 @@
+import { aboutPageIsLive, cleanAboutPage } from "@/lib/about-page";
 import { isImagePath, safeImageUrl } from "@/lib/site-image-url";
 
 export type LeadershipRow = {
@@ -424,6 +425,7 @@ export function toPublicOrganization(
     board_groups?: unknown;
     milestones_title?: string | null;
     milestones_lead?: string | null;
+    about_page?: unknown;
   } | null,
   leadership: LeadershipRow[],
   board: BoardMemberRow[],
@@ -495,5 +497,6 @@ export function toPublicOrganization(
     milestonesTitle: heading.title,
     milestonesLead: heading.lead,
     milestones: pubMilestones,
+    aboutPage: aboutPageIsLive(settings?.about_page) ? cleanAboutPage(settings?.about_page) : undefined,
   };
 }

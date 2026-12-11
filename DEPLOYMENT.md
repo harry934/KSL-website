@@ -532,6 +532,37 @@ Restore files with ownership preserved into a staging `STORAGE_DIR` before swapp
 
 ### 6.4 Future code updates
 
+**Quick path (recommended after pushing from your PC):**
+
+```sh
+# On your machine (repo root), after committing:
+git push origin vps-postgres
+
+# On the VPS (note the space after cd):
+cd /opt/kenyashipyards/admin-api   # or /opt/ksl-website
+```
+
+**If the public site is on `https://kenyashipyards.co.ke` (Cloudflare):**
+
+```sh
+# Restores HTTPS URLs after git pull — use this instead of a bare apply-update on a domain site.
+bash deploy/vps/apply-update.sh --domain kenyashipyards.co.ke
+# Or once per server: bash deploy/vps/switch-to-domain.sh kenyashipyards.co.ke
+bash deploy/vps/unlock-logins.sh   # only if sign-in is locked out
+```
+
+**IP-only staging (`http://YOUR_VPS_IP/` only):**
+
+```sh
+bash deploy/vps/apply-update.sh YOUR_VPS_IP
+```
+
+`apply-update.sh` auto-detects a live hostname from `staff-portal/.env.production` or `/etc/ksl-deploy-domain` and skips resetting URLs to the raw IP.
+
+Hard-refresh the browser (Ctrl+Shift+R) on the public site and `/kwela/login`.
+
+**Manual steps (equivalent):**
+
 ```sh
 cd /opt/ksl-website
 git pull origin vps-postgres

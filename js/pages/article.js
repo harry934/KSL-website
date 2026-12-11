@@ -202,16 +202,15 @@
             var listData = results[0];
             var detailData = results[1];
             var items = listData && listData.items ? listData.items : [];
-            var item =
-                (detailData && detailData.items && detailData.items[0]) ||
-                items.filter(function (i) { return i.slug === slug; })[0];
+            var fromDetail = detailData && detailData.items && detailData.items[0];
+            var fromList = items.filter(function (i) { return i.slug === slug; })[0];
+            var item = fromDetail || fromList;
             if (!item) {
                 renderNotFound();
                 return;
             }
-            if (!item.body && document.documentElement.getAttribute("data-ksl-content-api")) {
-                renderNotFound();
-                return;
+            if (fromDetail && fromList) {
+                item = Object.assign({}, fromList, fromDetail);
             }
             render(item, items);
         })

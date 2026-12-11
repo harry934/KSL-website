@@ -96,6 +96,7 @@
         // admin edits must win over committed snapshots.
         window.KSL_PREFETCH[path] = base
             ? fetch(base + path, { credentials: "same-origin" }).then(function (res) {
+                if (res.status === 304) return null;
                 if (!res.ok) throw new Error("live");
                 return res.json();
             }).catch(function () { return null; })

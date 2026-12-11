@@ -1,5 +1,4 @@
 import { signedStoredFileUrl } from "@/lib/storage";
-import { storedFileUrl } from "@/lib/storage";
 import { storageObjectFrom } from "@/lib/storage-path";
 import { safeLink } from "@/lib/safe-link";
 import { normalizeLegacyMediaUrl } from "@/lib/site-url";
@@ -22,17 +21,41 @@ export function publicDocumentPath(href: string): string {
   return "";
 }
 
+function siteOrigin() {
+  return (process.env.NEXT_PUBLIC_SITE_URL || "").trim().replace(/\/$/, "");
+}
+
+/** Public pages load photos from the site, not from the staff application path. */
+export function publicMediaUrl(file: string) {
+  const encoded = file.split("/").map((part) => encodeURIComponent(part)).join("/");
+  const path = `/storage/media-public/${encoded}`;
+  const site = siteOrigin();
+  return site ? `${site}${path}` : path;
+}
+
+/** Signed downloads stay on /api/stored-file so the web server can forward them. */
+function publicSignedDownloadUrl(bucket: string, file: string, seconds: number) {
+  const signed = new URL(signedStoredFileUrl(bucket, file, seconds));
+  const site = siteOrigin();
+  if (!site) return signed.toString();
+  const pub = new URL(`${site}/api/stored-file`);
+  signed.searchParams.forEach((value, key) => {
+    pub.searchParams.set(key, value);
+  });
+  return pub.toString();
+}
+
 export async function openStoredUrl(href: string, seconds = 3600) {
   const object = storageObjectFrom(href);
   if (!object) return safeLink(href) ?? publicDocumentPath(href);
   if (object.bucket !== "downloads") return "";
-  return signedStoredFileUrl(object.bucket, object.path, seconds);
+  return publicSignedDownloadUrl(object.bucket, object.path, seconds);
 }
 
 function localizeStoredUrl(value: string) {
   const object = storageObjectFrom(value);
   if (!object) return value;
-  return object.bucket === "media-public" ? storedFileUrl(object.bucket, object.path) : "";
+  return object.bucket === "media-public" ? publicMediaUrl(object.path) : "";
 }
 
 export async function signPayload<T>(value: T): Promise<T> {

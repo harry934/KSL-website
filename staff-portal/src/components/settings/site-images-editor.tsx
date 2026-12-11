@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, Notice, Select } from "@/components/ui/form-bits";
 import { useFeedback } from "@/components/ui/feedback";
-import { sendJson, uploadFile } from "@/lib/upload-client";
+import { awaitingReview, DRAFT_SAVED, sendJson, uploadFile } from "@/lib/upload-client";
 import { PhotoCropDialog } from "@/components/ui/photo-crop";
 import { siteAssetUrl } from "@/lib/site-url";
 import {
@@ -182,7 +182,7 @@ export function SiteImagesEditor({ canEdit }: { canEdit: boolean }) {
   async function save(slotId: string, image: LibraryImage, addToGallery = false) {
     setBusy(slotId);
     try {
-      await sendJson("/api/site-images", "POST", {
+      const data = await sendJson("/api/site-images", "POST", {
         slotId,
         source: "storage",
         publicUrl: image.url,
@@ -190,7 +190,11 @@ export function SiteImagesEditor({ canEdit }: { canEdit: boolean }) {
         addToGallery,
         title: image.label,
       });
-      toast(addToGallery ? "Photo added to the gallery and the website." : "Photo updated on the website.");
+      if (awaitingReview(data)) {
+        toast(DRAFT_SAVED);
+      } else {
+        toast(addToGallery ? "Photo added to the gallery and the website." : "Photo updated on the website.");
+      }
       setPicking(null);
       await load();
     } catch (err) {
@@ -206,7 +210,7 @@ export function SiteImagesEditor({ canEdit }: { canEdit: boolean }) {
         await sendJson("/api/site-images", "POST", { slotId: HOME_HERO_SLOT, source: "standard" });
         toast("The original hero film is back on the website.");
       } else {
-        await sendJson("/api/site-images", "POST", {
+        const data = await sendJson("/api/site-images", "POST", {
           slotId: HOME_HERO_SLOT,
           source: "storage",
           mode,
@@ -226,7 +230,11 @@ export function SiteImagesEditor({ canEdit }: { canEdit: boolean }) {
           storagePath: gallery?.storagePath,
           title: gallery?.label,
         });
-        toast("Home hero updated.");
+        if (awaitingReview(data)) {
+          toast(DRAFT_SAVED);
+        } else {
+          toast("Home hero updated.");
+        }
       }
       setHeroItems(next);
       setHeroListLive(next.length > 0);
@@ -759,7 +767,7 @@ export function SiteImagesEditor({ canEdit }: { canEdit: boolean }) {
                   onClick={() => (picking === HOME_HERO_SLOT ? appendHeroPhoto(image) : save(picking, image))}
                   className="border border-[#e3e8ee] bg-[#f6f8fa] text-left"
                 >
-                  <img src={image.url} alt="" className="h-24 w-full object-cover" />
+                  <img src={siteAssetUrl(image.url)} alt="" className="h-24 w-full object-cover" />
                   <span className="block truncate px-2 py-1 text-[11px] text-[#0b1f3a]">{image.label}</span>
                 </button>
               ))}

@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createDatabaseClient } from "@/lib/db-client";
-import { clientIp, formatClock, generateOneTimePassword, hashPassword, lockedUntil, recordAttempt, verifyPassword } from "@/lib/auth-server";
+import {
+  clearRecentFailures,
+  clientIp,
+  formatClock,
+  generateOneTimePassword,
+  hashPassword,
+  lockedUntil,
+  recordAttempt,
+  verifyPassword,
+} from "@/lib/auth-server";
 import { normalizeUsername } from "@/lib/accounts";
 import { logActivity } from "@/lib/api-auth";
 import { finishPrimaryAuth } from "@/lib/auth-mfa";
@@ -62,6 +71,7 @@ export async function POST(req: NextRequest) {
   }
 
   await recordAttempt(username, ip, true);
+  await clearRecentFailures(username, ip, `mfa:${gate.id}`);
 
   if (!gate.must_change_password && (await userHasTotp(gate.id))) {
     try {

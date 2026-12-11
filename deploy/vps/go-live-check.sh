@@ -37,10 +37,19 @@ else
   fail "CORS (got '${ORIGIN:-<none>}', expected ${BASE})"
 fi
 
-if curl -sf --max-time 15 "${PORTAL}/api/public/site-images" | grep -q "https://${DOMAIN}/kwela/api/stored-file"; then
-  pass "Image URLs use HTTPS domain"
+IMAGES_BODY="$(curl -sf --max-time 15 "${PORTAL}/api/public/site-images" || true)"
+if echo "$IMAGES_BODY" | grep -q "/kwela"; then
+  fail "Public image API still names the staff path"
+elif echo "$IMAGES_BODY" | grep -q "https://${DOMAIN}/storage/media-public/"; then
+  pass "Image URLs use the public media path"
 else
   fail "Image URLs still wrong — run switch-to-domain.sh and rebuild portal"
+fi
+
+if curl -sf --max-time 15 "${BASE}/api/public/settings" | grep -q '{'; then
+  pass "Same-origin /api/public/settings"
+else
+  fail "Same-origin /api/public/settings — reload Nginx from kenyashipyards-ip.conf"
 fi
 
 LEGACY_HTTP=0
@@ -71,8 +80,10 @@ else
 fi
 
 if [[ -n "$PUBLIC_JS" ]] && [[ -f "$PUBLIC_JS" ]]; then
-  if grep -q "https://${DOMAIN}/kwela" "$PUBLIC_JS"; then
-    pass "portal-host.js on disk"
+  if grep -q '/kwela' "$PUBLIC_JS"; then
+    fail "portal-host.js still names the staff path"
+  elif grep -q 'var origin = "same"' "$PUBLIC_JS"; then
+    pass "portal-host.js uses same-origin content API"
   else
     fail "portal-host.js — run switch-to-domain.sh and publish-public"
   fi

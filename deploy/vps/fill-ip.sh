@@ -1,6 +1,6 @@
 #!/bin/bash
-# Write the VPS address into staff-portal/.env.production (or .env.example copy)
-# and js/portal-host.js so the public site talks to the portal on this VPS.
+# Write the VPS address into staff-portal/.env.production (or .env.example copy).
+# The public site stays on same-origin /api/public. Do not put the staff path in js/portal-host.js.
 #
 # HTTP via Nginx on ports 80 only (portal proxied at /kwela, Node stays on 127.0.0.1:3000):
 #   bash deploy/vps/fill-ip.sh --http 203.0.113.10
@@ -79,20 +79,19 @@ for key, value in wanted.items():
 open(path, "w").write("\n".join(out) + "\n")
 PY
 
-python3 - "$HOST_JS" "$PORTAL" <<'PY'
+python3 - "$HOST_JS" <<'PY'
 import re, sys
-path, portal = sys.argv[1], sys.argv[2]
+path = sys.argv[1]
 text = open(path).read()
-# Only rewrite the executable assignment, not the comment example.
 pattern = r'(^[ \t]*var origin = ")[^"]*(";)\s*$'
-new, n = re.subn(pattern, rf'\g<1>{portal}\2', text, count=1, flags=re.M)
+new, n = re.subn(pattern, r'\g<1>same\2', text, count=1, flags=re.M)
 if n != 1:
     sys.exit("Could not find the executable origin assignment in js/portal-host.js")
 open(path, "w").write(new)
 PY
 
 echo "Mode: $MODE"
-echo "Portal address set to $PORTAL  (js/portal-host.js + NEXT_PUBLIC_PORTAL_URL)"
+echo "Portal address set to $PORTAL  (NEXT_PUBLIC_PORTAL_URL only — public JS stays on same-origin /api/public)"
 echo "Public site address set to $SITE  (NEXT_PUBLIC_SITE_URL + PUBLIC_SITE_ORIGIN)"
 echo "Next: set DATABASE_URL, STORAGE_DIR, and signing secrets in staff-portal/.env.production"
 echo "Rebuild the portal after changing NEXT_PUBLIC_* values."

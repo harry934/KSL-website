@@ -9,7 +9,17 @@ export type PortalAccess = {
   permissions: ModulePermission[];
 };
 
-export type PortalNavKind = "dashboard" | "module" | "banner" | "what_we_do" | "images" | "board" | "drafts" | "recycle" | "audit";
+export type PortalNavKind =
+  | "dashboard"
+  | "module"
+  | "banner"
+  | "what_we_do"
+  | "images"
+  | "board"
+  | "about"
+  | "drafts"
+  | "recycle"
+  | "audit";
 
 export type PortalNavLink = {
   href: string;
@@ -72,12 +82,22 @@ export function portalNavGroups(access: PortalAccess): PortalNavGroup[] {
     if (group.label === "Organisation") {
       const organisation = links.findIndex((link) => link.module === "organization");
       if (organisation >= 0) {
-        links.splice(organisation + 1, 0, {
-          href: "/board",
-          label: "Board",
-          kind: "board",
-          group: group.label,
-        });
+        links.splice(
+          organisation + 1,
+          0,
+          {
+            href: "/about",
+            label: "Who we are",
+            kind: "about",
+            group: group.label,
+          },
+          {
+            href: "/board",
+            label: "Board",
+            kind: "board",
+            group: group.label,
+          },
+        );
       }
     }
 

@@ -1021,13 +1021,6 @@ main {
     stroke: #fff;
 }
 
-.ksl-services-grid .service-item:hover .service-img::after,
-.ksl-services-grid .service-item:focus-within .service-img::after,
-.ksl-services-grid .service-item.is-held .service-img::after,
-.ksl-services-grid .service-item.is-revealed .service-img::after {
-    opacity: .65;
-}
-
 .ksl-services-grid .service-item:hover .service-text h4::after,
 .ksl-services-grid .service-item:focus-within .service-text h4::after,
 .ksl-services-grid .service-item.is-held .service-text h4::after,
@@ -1378,24 +1371,7 @@ main {
 }
 
 .service-item .service-img::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 1;
-    width: 0;
-    height: 0;
-    border-style: solid;
-    border-width: 0 44px 44px 0;
-    border-color: transparent #C9A95C transparent transparent;
-    pointer-events: none;
-    opacity: .92;
-    transition: opacity .45s ease;
-}
-
-.service-item:hover .service-img::after,
-.service-item.is-held .service-img::after {
-    opacity: .65;
+    content: none;
 }
 
 .service-item .service-text h4 {
@@ -8381,7 +8357,7 @@ html[lang="sw"] .download-button .download::after {
 
 .ksl-purpose {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 24px;
     align-items: stretch;
 }
@@ -9646,7 +9622,9 @@ html[lang="sw"] .download-button .download::after {
 
 .ksl-pillars {
     list-style: none;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.25rem;
     margin: 0 0 28px;
     padding: 0;
 }
@@ -15070,9 +15048,9 @@ button.ksl-more:focus-visible .ksl-ship-flag {
 
 .ksl-yard-roster {
     display: grid;
-    gap: 0;
+    gap: 24px;
     margin-top: 36px;
-    border-top: 1px solid #dfe5ee;
+    border-top: none;
 }
 
 .ksl-yard-row {

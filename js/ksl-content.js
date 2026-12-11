@@ -19,6 +19,9 @@
         // that hid admin create/edit/delete from the public site.
         if (base) {
             return fetch(base + apiPath, { credentials: "same-origin" }).then(function (res) {
+                if (res.status === 304) {
+                    return null;
+                }
                 if (!res.ok) {
                     throw new Error("fetch failed");
                 }
@@ -76,10 +79,19 @@
         return /\/api\/stored-file$/i.test(parsed.pathname || "");
     }
 
-    function portalStoredFileUrl(search) {
-        var base = apiBase();
-        if (!base) return "";
-        return base.replace(/\/$/, "") + "/api/stored-file" + (search || "");
+    /** Same-origin media. Drops any private prefix in front of /api/stored-file. */
+    function publicStoredUrl(parsed) {
+        var bucket = parsed.searchParams.get("bucket") || "";
+        var filePath = parsed.searchParams.get("path") || "";
+        if (!filePath || filePath.indexOf("..") !== -1 || filePath.charAt(0) === "/" || filePath.indexOf("\\") !== -1) {
+            return "";
+        }
+        if (bucket === "media-public") {
+            return "/storage/media-public/" + filePath.split("/").map(function (part) {
+                return encodeURIComponent(part);
+            }).join("/");
+        }
+        return "/api/stored-file" + (parsed.search || "");
     }
 
     /** Accept relative img/, portal stored-file URLs, https, and http on the current site host. */
@@ -92,8 +104,13 @@
             if (/^\/img\//i.test(parsed.pathname)) {
                 return parsed.pathname + (parsed.search || "");
             }
+            if (/^\/storage\/media-public\//i.test(parsed.pathname) && parsed.pathname.indexOf("..") === -1) {
+                if (parsed.protocol === "https:" || (typeof location !== "undefined" && parsed.host === location.host)) {
+                    return parsed.pathname + (parsed.search || "");
+                }
+            }
             if (isStoredFileUrl(parsed)) {
-                var rewritten = portalStoredFileUrl(parsed.search);
+                var rewritten = publicStoredUrl(parsed);
                 if (rewritten) return rewritten;
             }
             if (parsed.protocol === "https:") return parsed.href;
@@ -102,10 +119,6 @@
                 var portal = portalHostname();
                 var local = typeof location !== "undefined" ? location.hostname.toLowerCase() : "";
                 if ((portal && host === portal) || (local && host === local)) return parsed.href;
-                if (isStoredFileUrl(parsed)) {
-                    rewritten = portalStoredFileUrl(parsed.search);
-                    if (rewritten) return rewritten;
-                }
                 if (/^\/img\//i.test(parsed.pathname)) {
                     return parsed.pathname + (parsed.search || "");
                 }

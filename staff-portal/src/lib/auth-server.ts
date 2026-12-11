@@ -136,6 +136,15 @@ export async function recordAttempt(identifier: string, ip: string, succeeded: b
   }
 }
 
+/** Drops recent failed rows for this identifier (and IP) after password or passkey is accepted. */
+export async function clearRecentFailures(...identifiers: string[]) {
+  const admin = createDatabaseClient();
+  const unique = [...new Set(identifiers.map((id) => id.trim()).filter(Boolean))];
+  for (const identifier of unique) {
+    await admin.from("login_attempts").delete().eq("identifier", identifier).eq("succeeded", false);
+  }
+}
+
 /** Auth email used to sign in: the contact email when set, otherwise the hidden internal address. */
 export function authEmailFor(username: string, contactEmail: string | null) {
   return contactEmail ? contactEmail.toLowerCase() : internalEmailFor(username);
