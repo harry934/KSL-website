@@ -92,6 +92,9 @@ EOF
 # Ensure runtime dirs exist and are writable by the service user.
 sudo mkdir -p "$STORAGE_DIR" "$PORTAL_DIR/.next/cache" /var/lib/ksl-portal
 sudo chown -R "$RUN_USER:$RUN_GROUP" /var/lib/ksl-portal "$PORTAL_DIR/.next" 2>/dev/null || true
+if [[ -f "$ROOT/deploy/vps/fix-public-media-access.sh" ]]; then
+  bash "$ROOT/deploy/vps/fix-public-media-access.sh" || true
+fi
 
 sudo systemctl daemon-reload
 sudo systemctl enable ksl-portal.service

@@ -133,6 +133,10 @@ echo "    $HOST_JS → same (Nginx forwards /api/public; the staff path stays of
 
 step "3/6 — Build staff portal (embeds NEXT_PUBLIC_* in the bundle)"
 cd "$ROOT/staff-portal"
+PORTAL_TREE_OWNER="$(stat -c '%U:%G' .)"
+if command -v sudo >/dev/null 2>&1; then
+  sudo chown -R "$PORTAL_TREE_OWNER" .
+fi
 npm install
 set -a
 # shellcheck disable=SC1091
@@ -163,6 +167,8 @@ bash deploy/vps/restart-portal.sh
 
 step "5/6 — Copy public HTML/JS/CSS to $PUBLIC_DEST"
 DEST="$PUBLIC_DEST" bash deploy/vps/publish-public.sh
+
+bash "$ROOT/deploy/vps/fix-public-media-access.sh"
 
 if [[ -f "$ROOT/deploy/vps/nginx/kenyashipyards-ip.conf" ]]; then
   echo "==> Nginx — domain only (http://VPS_IP returns 403)"
